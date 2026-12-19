@@ -18,3 +18,6 @@ contrib/
 # Cloudflare build output and local state
 .worker-assets/
 .wrangler/
+
+# Installer builds
+dist/

@@ -14,12 +14,16 @@
     "bridge": "npm --prefix bridge start",
     "test": "node --test test/*.test.mjs",
     "dev:relay": "wrangler dev --port 8788",
-    "deploy:relay": "node scripts/build-worker-assets.mjs && wrangler deploy"
+    "deploy:relay": "node scripts/build-worker-assets.mjs && wrangler deploy",
+    "dist": "electron-builder --win"
   },
   "dependencies": {
+    "koffi": "^3.5.1",
+    "qrcode": "^1.5.4",
     "ws": "^8.18.0"
   },
   "devDependencies": {
+    "electron-builder": "^26.18.0",
     "wrangler": "^4.172.1"
   }
 }

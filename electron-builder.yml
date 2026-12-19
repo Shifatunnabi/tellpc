@@ -1,0 +1,43 @@
+# Builds the Windows installer: npm run dist  →  dist/TellPC-Setup-<version>.exe
+# The app keeps the repository layout (bridge/, shared/, vendor/opensky/),
+# so the bridge finds Opensky the same way it does when run from source.
+appId: dev.tellpc.bridge
+productName: TellPC
+copyright: Copyright © 2026 TellPC contributors
+directories:
+  output: dist
+  buildResources: brand
+electronVersion: 45.8.2
+electronDist: bridge/node_modules/electron/dist
+extraMetadata:
+  name: tellpc
+  productName: TellPC
+  main: bridge/main.mjs
+files:
+  - package.json
+  - opensky.lock.json
+  - LICENSE
+  - shared/**
+  - bridge/**
+  - "!bridge/node_modules/electron/**"
+  - "!bridge/node_modules/@electron/**"
+  - "!bridge/node_modules/@electron-internal/**"
+  - "!bridge/node_modules/@types/**"
+  - "!bridge/package-lock.json"
+  # Opensky: only what the headless session needs, plus its license.
+  - vendor/opensky/package.json
+  - vendor/opensky/LICENSE
+  - vendor/opensky/app/**
+asarUnpack:
+  - "**/*.node"
+win:
+  target: nsis
+  icon: brand/png/tellpc-512.png
+  artifactName: TellPC-Setup-${version}.exe
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  shortcutName: TellPC
+  runAfterFinish: true
