@@ -1,0 +1,145 @@
+// One Opensky session, driven by requests from the phone.
+import { spawn } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import * as opensky from "./opensky.mjs";
+import * as win from "./windows.mjs";
+
+export const PROVIDERS = {
+  chatgpt: { label: "ChatGPT (your plan)", model: "" },
+  ollama: { label: "Ollama on this PC (qwen3-vl:2b-instruct)", model: "qwen3-vl:2b-instruct" },
+};
+
+// When the phone is asked, in the same words as Opensky's "Ask before" setting.
+export const APPROVALS = {
+  matters: "Only when it matters",
+  all: "Every click and keystroke",
+};
+
+const REASONS = {
+  pay: "This could pay for or buy something.",
+  delete: "This could delete something.",
+  run: "This could run a command.",
+  send: "This could send something.",
+  record: "This could record the screen or sound.",
+  move: "This could move something.",
+  agree: "This could agree to something.",
+  unknown: "TellPC can't tell what this does.",
+};
+
+// Where Chrome usually lives. Opensky starts "chrome.exe" by name, which only
+// works when its folder is on PATH, and by default it isn't.
+function findChrome() {
+  const roots = [process.env.ProgramFiles, process.env["ProgramFiles(x86)"], process.env.LOCALAPPDATA];
+  for (const root of roots.filter(Boolean)) {
+    const file = path.join(root, "Google", "Chrome", "Application", "chrome.exe");
+    if (fs.existsSync(file)) return file;
+  }
+  return null;
+}
+
+function launchDetached(file) {
+  return new Promise((resolve, reject) => {
+    const child = spawn(file, [], { detached: true, stdio: "ignore" });
+    child.once("error", () => reject(Error("Could not open " + path.basename(file) + ".")));
+    child.once("spawn", () => {
+      child.unref();
+      resolve();
+    });
+  });
+}
+
+export function createAgent({ screen, provider = "chatgpt", model, approvals = () => "matters" }) {
+  const { cost } = opensky.cost();
+  // "Only when it matters": a step is reviewed (asked about on the phone, and
+  // checked against exact pictures of its target) only when Opensky's own
+  // rules say it could pay, delete, run, send, record, move or agree to
+  // something, or can't tell. Typing stays bound to the focused window either way.
+  opensky.setReviewRule((step, original) => {
+    if (!original(step)) return false;
+    if (approvals() === "all") return true;
+    return !!cost(step, { item: null, app: win.focusedApp() });
+  });
+  const { createSession, selectProvider } = opensky.cli();
+  const { describe } = opensky.approve();
+  const { createRunner } = opensky.runner();
+  const { createOpen } = opensky.open();
+  if (provider === "chatgpt") {
+    // Reuse the sign-in and connector of the installed Opensky app.
+    const appData = process.env.APPDATA || path.join(os.homedir(), "AppData", "Roaming");
+    opensky.connector().useConnectorFolder(path.join(appData, "Opensky", "connector"));
+  }
+  const chosen = selectProvider(
+    { provider, model: model || PROVIDERS[provider]?.model || undefined },
+    process.env,
+  );
+
+  // Set per request, so events and approvals reach the phone that asked.
+  let hooks = null;
+
+  // Opensky's CLI asks about every click and keystroke. Like the desktop
+  // app's "Only when it matters", the phone is asked only when Opensky's own
+  // rules (app/controls/cost.js) say a step could pay, delete, run, send,
+  // record, move or agree to something, or when it can't tell. Every other
+  // batch goes ahead, still with Opensky's checks that the target and the
+  // focused window haven't changed.
+  const approve = async (steps, signal) => {
+    if (!hooks) throw Error("Cancelled");
+    let kinds = [];
+    if (approvals() === "all") kinds = ["all"];
+    else {
+      const app = win.focusedApp();
+      kinds = [...new Set(steps.map((s) => cost(s, { item: null, app })).filter(Boolean))];
+    }
+    if (kinds.length) {
+      const reasons = kinds.map((k) => REASONS[k]).filter(Boolean);
+      await hooks.approve(steps, signal, reasons);
+    }
+    // The batch was answered on the phone (or needed no answer), not in a
+    // terminal on this PC. See markAnswered() in screen.mjs. Only typing
+    // batches record a window, so only they get the check it answers.
+    if (steps.some((s) => s.action === "type" || s.action === "press")) screen.markAnswered();
+  };
+
+  // A newly opened app is brought to the front. Windows keeps it behind the
+  // active window when a background app launches it, and the model would
+  // otherwise have to click the taskbar to reach it.
+  const createRemoteRunner = (options) => {
+    const launch = createOpen({ driver: options.driver });
+    async function open(name) {
+      const before = win.appWindows();
+      const chrome = name === "chrome" ? findChrome() : null;
+      await (chrome ? launchDetached(chrome) : launch(name));
+      await win.focusNewWindow(before);
+    }
+    return createRunner({ ...options, open });
+  };
+
+  const session = createSession({
+    provider: chosen,
+    createScreen: () => screen,
+    createRunner: createRemoteRunner,
+    emit: (event) => hooks?.event(event),
+    approve,
+  });
+
+  return {
+    provider,
+    model: chosen.model,
+    describe,
+    get busy() {
+      return session.busy;
+    },
+    async run(text, nextHooks) {
+      hooks = nextHooks;
+      try {
+        return await session.run(text);
+      } finally {
+        hooks = null;
+      }
+    },
+    cancel: () => session.cancel(),
+    close: () => session.close(),
+  };
+}

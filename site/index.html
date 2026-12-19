@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>TellPC: tell your PC what to do, from your phone</title>
+    <meta
+      name="description"
+      content="Tell your PC what to do from your phone. TellPC's AI agent does it on your computer and asks before anything important. Open source, end-to-end encrypted."
+    />
+    <meta name="theme-color" content="#0B0B14" />
+    <meta property="og:title" content="TellPC: tell your PC what to do, from your phone" />
+    <meta property="og:description" content="Text your computer. It does the work, and asks before anything important." />
+    <meta property="og:image" content="assets/icon.svg" />
+    <link rel="icon" href="assets/icon.svg" type="image/svg+xml" />
+    <link rel="icon" href="assets/favicon-32.png" sizes="32x32" />
+    <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
+    <link rel="stylesheet" href="styles.css" />
+    <script src="main.js" defer></script>
+  </head>
+  <body>
+    <header class="nav">
+      <a class="brand" href="#top" aria-label="TellPC home">
+        <img src="assets/icon.svg" width="34" height="34" alt="" />
+        <span>Tell<b>PC</b></span>
+      </a>
+      <nav aria-label="Main">
+        <a href="#how">How it works</a>
+        <a href="#safety">Safety</a>
+        <a href="#faq">FAQ</a>
+      </nav>
+      <a class="btn btn-ghost small" data-link="github" href="#">GitHub</a>
+    </header>
+
+    <main id="top">
+      <!-- Hero -->
+      <section class="hero">
+        <div class="hero-copy">
+          <p class="eyebrow"><span class="dot"></span> Open source · Windows · any phone</p>
+          <h1>Your PC, <span class="gradient">from your pocket.</span></h1>
+          <p class="lede">
+            Text your computer from anywhere. An AI agent on your PC opens the apps, finds the files and
+            does the clicking, and asks you before anything important.
+          </p>
+          <div class="cta">
+            <a class="btn btn-primary" data-link="download" href="#download">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.5 10.5 4.4v7.1H3zm8.5-1.2L21 3v8.5h-9.5zM3 12.5h7.5v7.1L3 18.5zm8.5 0H21V21l-9.5-1.3z"/></svg>
+              Download for Windows
+            </a>
+            <a class="btn btn-ghost" data-link="webapp" href="#download">Open the phone app</a>
+          </div>
+          <p class="fine">Free. No account needed. Works with your ChatGPT plan or a local AI.</p>
+        </div>
+
+        <!-- Phone mock-up: the real flow, as text -->
+        <div class="hero-visual" aria-label="Example: asking TellPC to email an invoice from your phone">
+          <div class="glow" aria-hidden="true"></div>
+          <div class="phone">
+            <div class="phone-top">
+              <span class="status-dot"></span>
+              <div>
+                <strong>Home PC</strong>
+                <small>Online</small>
+              </div>
+            </div>
+            <div class="chat">
+              <p class="bubble you">Open Downloads, find the March invoice and email it to accounts@studio.co</p>
+              <p class="step">Looking at your screen…</p>
+              <p class="step action">→ open “downloads”</p>
+              <p class="step action">→ attach “Invoice-March.pdf”</p>
+              <div class="ask">
+                <strong>Allow this on your PC?</strong>
+                <span class="why">This could send something.</span>
+                <span class="what">Send email to accounts@studio.co</span>
+                <div class="ask-buttons">
+                  <span class="deny">Deny</span>
+                  <span class="allow">Allow</span>
+                </div>
+              </div>
+              <p class="bubble pc">Done. I emailed <b>Invoice-March.pdf</b> to accounts@studio.co.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Strip -->
+      <section class="strip" aria-label="Highlights">
+        <div><strong>End-to-end</strong><span>encrypted, phone to PC</span></div>
+        <div><strong>Asks first</strong><span>before it sends, pays or deletes</span></div>
+        <div><strong>Your AI</strong><span>ChatGPT plan or fully local</span></div>
+        <div><strong>MIT</strong><span>open source, built on Opensky</span></div>
+      </section>
+
+      <!-- Purpose -->
+      <section class="purpose">
+        <h2>Your computer has everything. You just aren't next to it.</h2>
+        <p>
+          The file you need, the app you use, the account that's signed in: it's all on the PC at home or at
+          the office. Remote desktop apps make you squint at a tiny copy of your screen and drag a mouse
+          with your thumb. TellPC works the other way around. <b>You say what you want, and your PC does it.</b>
+        </p>
+      </section>
+
+      <!-- How it works -->
+      <section id="how" class="section">
+        <p class="kicker">How it works</p>
+        <h2>Set up once. Ask from anywhere.</h2>
+        <ol class="steps">
+          <li>
+            <span class="num">1</span>
+            <h3>Install on your PC</h3>
+            <p>Run the installer and choose your AI: sign in with ChatGPT, or keep everything on your computer with a local model.</p>
+          </li>
+          <li>
+            <span class="num">2</span>
+            <h3>Pair your phone</h3>
+            <p>Scan the QR code with your camera and confirm on the PC. No app store, no account: it's a web app you add to your home screen.</p>
+          </li>
+          <li>
+            <span class="num">3</span>
+            <h3>Ask in plain words</h3>
+            <p>Type what you need. Watch each step and a screenshot as it happens, and approve anything that matters with one tap.</p>
+          </li>
+        </ol>
+
+        <div class="flow" aria-label="How a request travels">
+          <div class="node">
+            <span class="icon">📱</span>
+            <strong>Your phone</strong>
+            <small>encrypts your request</small>
+          </div>
+          <div class="link"><span>sealed</span></div>
+          <div class="node">
+            <span class="icon">🛰️</span>
+            <strong>Relay</strong>
+            <small>passes it on, can't read it</small>
+          </div>
+          <div class="link"><span>sealed</span></div>
+          <div class="node">
+            <span class="icon">💻</span>
+            <strong>Your PC</strong>
+            <small>the agent does the work</small>
+          </div>
+        </div>
+      </section>
+
+      <!-- Use cases -->
+      <section class="section">
+        <p class="kicker">Things people ask for</p>
+        <h2>Small errands that used to need you at your desk.</h2>
+        <div class="cases">
+          <p>“Find the signed contract in Documents and email it to Sam.”</p>
+          <p>“Save that report as PDF on my Desktop.”</p>
+          <p>“Open my project and start the dev server.”</p>
+          <p>“What's taking up space in Downloads?”</p>
+          <p>“Show me my screen.”</p>
+          <p>“Put the latest photos from the camera folder in a new folder called Trip.”</p>
+        </div>
+      </section>
+
+      <!-- Safety -->
+      <section id="safety" class="section">
+        <p class="kicker">Safety</p>
+        <h2>Built for an app that can use your computer.</h2>
+        <div class="grid">
+          <article class="card">
+            <h3>Asks before it matters</h3>
+            <p>Anything that could send, pay, delete, run a command or move something waits for <b>Allow</b> on your phone, with a picture of exactly where it will click. Silence never counts as yes.</p>
+          </article>
+          <article class="card">
+            <h3>End-to-end encrypted</h3>
+            <p>Your phone and PC share a key nobody else has. The relay in the middle can't read, change, redirect or replay a single message.</p>
+          </article>
+          <article class="card">
+            <h3>Paired, not public</h3>
+            <p>A phone joins only by scanning a one-time QR code, and someone at the PC has to click Allow. Remove any phone from the tray at any time.</p>
+          </article>
+          <article class="card">
+            <h3>You can always stop it</h3>
+            <p>Tap Stop on the phone. At the PC, a “Controlled remotely” banner shows while it works, moving the mouse pauses it, and one switch turns remote control off.</p>
+          </article>
+          <article class="card">
+            <h3>No open ports</h3>
+            <p>Your PC connects out to the relay. Nothing on your home network is exposed, and there's no router setup.</p>
+          </article>
+          <article class="card">
+            <h3>Open source</h3>
+            <p>Every line is on GitHub under the MIT license. Read it, run your own relay, or help make it better.</p>
+          </article>
+        </div>
+      </section>
+
+      <!-- AI choice -->
+      <section class="section split">
+        <div>
+          <p class="kicker">Your AI, your call</p>
+          <h2>Smart in the cloud, or private on your PC.</h2>
+          <p>
+            TellPC doesn't come with an AI of its own. Use the ChatGPT plan you already pay for, or run a local
+            model with Ollama so nothing leaves your computer. The agent behind it is
+            <a href="https://github.com/saadkamal/opensky" rel="noopener">Opensky</a>, the open-source desktop agent.
+          </p>
+        </div>
+        <ul class="ai-list">
+          <li><strong>ChatGPT</strong><span>Sign in with your plan. Best for multi-step tasks.</span></li>
+          <li><strong>Local with Ollama</strong><span>Free and private. Slower, best for simple tasks.</span></li>
+          <li><strong>Your own server</strong><span>Any OpenAI-compatible endpoint, such as LM Studio. <em>Coming soon</em></span></li>
+        </ul>
+      </section>
+
+      <!-- Download -->
+      <section id="download" class="section download">
+        <p class="kicker">Get TellPC</p>
+        <h2>Two pieces, five minutes.</h2>
+        <div class="dl-grid">
+          <article class="dl">
+            <span class="dl-icon">💻</span>
+            <h3>Desktop app</h3>
+            <p>Runs on the PC you want to control. Lives quietly in the tray.</p>
+            <ul>
+              <li>Windows 10 or 11, 64-bit</li>
+              <li>A ChatGPT plan, or a local model (about 2 GB)</li>
+              <li>The PC stays on and unlocked while you're away</li>
+            </ul>
+            <a class="btn btn-primary" data-link="download" href="#">Download for Windows</a>
+            <small data-note="download">Early preview · signed installer coming soon</small>
+          </article>
+          <article class="dl">
+            <span class="dl-icon">📱</span>
+            <h3>Phone web app</h3>
+            <p>Nothing to install from a store. Open it, pair with the QR code, add it to your home screen.</p>
+            <ul>
+              <li>Android or iPhone</li>
+              <li>Chrome, Safari or Samsung Internet</li>
+              <li>Mobile data or any Wi-Fi</li>
+            </ul>
+            <a class="btn btn-ghost" data-link="webapp" href="#">Open the phone app</a>
+            <small>Tip: pair from the QR code on your PC; it opens this for you.</small>
+          </article>
+        </div>
+      </section>
+
+      <!-- FAQ -->
+      <section id="faq" class="section faq">
+        <p class="kicker">FAQ</p>
+        <h2>Good questions.</h2>
+        <details>
+          <summary>Does my phone run the AI?</summary>
+          <p>No. The phone only sends your request and shows what comes back. The AI runs on your PC (local) or through your ChatGPT account (cloud), called from your PC.</p>
+        </details>
+        <details>
+          <summary>What can it see?</summary>
+          <p>To work, the agent looks at your PC's screen. With ChatGPT, screenshots go from your PC to OpenAI as part of each task. With a local model, they never leave your computer. They never pass through the relay. Close anything private before you send a task.</p>
+        </details>
+        <details>
+          <summary>What if my PC is asleep or locked?</summary>
+          <p>The agent can't click on a lock screen or wake a sleeping PC. Your phone shows “PC is offline” until it's back. Keep the PC on and unlocked while you're away, ideally plugged in.</p>
+        </details>
+        <details>
+          <summary>Is it free?</summary>
+          <p>Yes, and open source. If you use ChatGPT, tasks count toward your existing plan. A local model costs nothing after the download.</p>
+        </details>
+        <details>
+          <summary>How is this different from remote desktop?</summary>
+          <p>Remote desktop streams your screen to your phone so you can drive it yourself. TellPC takes a sentence and does the driving for you, then shows you the result. (A live screen view is on the roadmap too.)</p>
+        </details>
+        <details>
+          <summary>Who makes it?</summary>
+          <p>TellPC is an independent open-source project built on <a href="https://github.com/saadkamal/opensky" rel="noopener">Opensky</a> by Saad Kamal and contributors. It isn't affiliated with Opensky, OpenAI or any other company.</p>
+        </details>
+      </section>
+
+      <!-- Final CTA -->
+      <section class="final">
+        <img src="assets/icon.svg" width="88" height="88" alt="" />
+        <h2>Just tell your PC.</h2>
+        <p>Say what you need from wherever you are. It does the work, and asks before anything important.</p>
+        <div class="cta center">
+          <a class="btn btn-primary" data-link="download" href="#download">Download for Windows</a>
+          <a class="btn btn-ghost" data-link="github" href="#">Star on GitHub</a>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div class="brand small">
+        <img src="assets/icon.svg" width="22" height="22" alt="" />
+        <span>Tell<b>PC</b></span>
+      </div>
+      <p>MIT licensed · Built on <a href="https://github.com/saadkamal/opensky" rel="noopener">Opensky</a> · © <span id="year"></span> TellPC contributors</p>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,95 @@
+// What the bridge keeps on disk, in Electron's userData folder:
+//   settings.json  relay address and AI choice (plain JSON, safe to edit)
+//   identity.bin   this PC's private keys, encrypted with Windows DPAPI
+//   phones.json    paired phones: ID, name and public key (no secrets)
+//   log.jsonl      every remote request and what happened
+import fs from "node:fs";
+import path from "node:path";
+import { safeStorage } from "electron";
+import { createIdentity, exportIdentity, importIdentity } from "../shared/crypto.mjs";
+
+export const DEFAULT_SETTINGS = {
+  relayUrl: "ws://127.0.0.1:8787/relay",
+  publicUrl: "http://localhost:8787",
+  provider: "chatgpt",
+  model: "",
+  enabled: true,
+  approvals: "matters",
+};
+
+// Before the name TellPC, the bridge kept its files in %APPDATA%\OpenDesk
+// (and earlier %APPDATA%\opendesk-bridge). Settings and the log move over
+// once. Keys and pairings can't: Electron's encryption key belongs to the old
+// folder, so the PC gets new keys and phones pair again.
+const KEPT = ["settings.json", "log.jsonl"];
+export function migrateFrom(oldDir, newDir) {
+  if (path.resolve(oldDir) === path.resolve(newDir)) return;
+  if (!fs.existsSync(path.join(oldDir, "settings.json"))) return;
+  if (fs.existsSync(path.join(newDir, "settings.json"))) return;
+  fs.mkdirSync(newDir, { recursive: true });
+  for (const name of KEPT)
+    if (fs.existsSync(path.join(oldDir, name))) fs.copyFileSync(path.join(oldDir, name), path.join(newDir, name));
+}
+
+export function createStore(dir) {
+  fs.mkdirSync(dir, { recursive: true });
+  const file = (name) => path.join(dir, name);
+
+  const readJson = (name, fallback) => {
+    try {
+      return JSON.parse(fs.readFileSync(file(name), "utf8"));
+    } catch {
+      return fallback;
+    }
+  };
+  const writeJson = (name, value) => {
+    const target = file(name);
+    fs.writeFileSync(target + ".tmp", JSON.stringify(value, null, 2));
+    fs.renameSync(target + ".tmp", target);
+  };
+
+  return {
+    dir,
+    paths: { settings: file("settings.json"), log: file("log.jsonl") },
+
+    settings() {
+      const saved = readJson("settings.json", {});
+      const merged = { ...DEFAULT_SETTINGS, ...saved };
+      if (JSON.stringify(saved) !== JSON.stringify(merged)) writeJson("settings.json", merged);
+      return merged;
+    },
+    saveSettings(next) {
+      writeJson("settings.json", next);
+    },
+
+    async identity() {
+      if (!(await safeStorage.isAsyncEncryptionAvailable()))
+        throw Error("Windows can't encrypt the PC's keys (DPAPI is unavailable).");
+      const target = file("identity.bin");
+      if (fs.existsSync(target)) {
+        try {
+          const { result } = await safeStorage.decryptStringAsync(fs.readFileSync(target));
+          return await importIdentity(JSON.parse(result));
+        } catch (e) {
+          throw Error("Couldn't read this PC's keys: " + e.message);
+        }
+      }
+      const identity = await createIdentity(true);
+      const json = JSON.stringify(await exportIdentity(identity));
+      fs.writeFileSync(target, await safeStorage.encryptStringAsync(json));
+      return importIdentity(JSON.parse(json));
+    },
+
+    phones() {
+      const list = readJson("phones.json", []);
+      return Array.isArray(list) ? list : [];
+    },
+    savePhones(list) {
+      writeJson("phones.json", list);
+    },
+
+    log(entry) {
+      fs.appendFileSync(file("log.jsonl"), JSON.stringify({ at: new Date().toISOString(), ...entry }) + "\n");
+    },
+  };
+}

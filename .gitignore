@@ -1,0 +1,16 @@
+# Dependencies and the fetched Opensky (npm run setup)
+node_modules/
+vendor/
+
+# This PC's own settings (tunnel domain, paths)
+tellpc.local.json
+
+# Logs and editor files
+*.log
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Notes for upstream Opensky reports (already posted)
+contrib/
