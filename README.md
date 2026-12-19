@@ -41,11 +41,21 @@ Opensky stays unmodified in `vendor/opensky`, pinned to the version in [`opensky
 
 More in [SECURITY.md](SECURITY.md).
 
-## Run it
+## Get started
 
-Needs Windows 10/11, [Node.js](https://nodejs.org) 22.13 or newer, git, and an AI:
+1. **Install TellPC on your PC** (Windows 10/11). It lives in the tray.
+2. **Choose your AI:** your ChatGPT plan, or a free local model that keeps everything on your computer.
+3. **Pair your phone:** choose **Pair a phone…** in the tray, scan the QR code with your phone's camera, and click **Allow** on the PC. Add the page to your home screen.
 
-- **ChatGPT:** install the [Opensky](https://github.com/saadkamal/opensky/releases) desktop app once and choose *Use ChatGPT*. TellPC reuses that sign-in. (TellPC will get its own sign-in later.)
+Nothing to install from an app store, no account, no router setup.
+
+> **Early preview:** the Windows installer and the hosted relay aren't published yet. Until then, run TellPC from source (below).
+
+## Run from source
+
+For development, or to try TellPC before the installer is out. Needs Windows 10/11, [Node.js](https://nodejs.org) 22.13 or newer, git, and an AI:
+
+- **ChatGPT:** install the [Opensky](https://github.com/saadkamal/opensky/releases) desktop app once and choose *Use ChatGPT*. TellPC reuses that sign-in for now.
 - **Local:** install [Ollama](https://ollama.com) and run `ollama pull qwen3-vl:2b-instruct`, then choose it in the tray under **AI**.
 
 ```sh
@@ -57,23 +67,17 @@ npm run relay    # terminal 1: http://localhost:8787
 npm run bridge   # terminal 2: the TellPC icon appears in the tray
 ```
 
-Choose **Pair a phone…** in the tray and scan the QR code.
+Choose **Pair a phone…** in the tray. To try the phone app on the same PC, open the link shown under the QR code in a desktop browser.
 
-### Using a real phone
+### Testing with a real phone
 
-Phone browsers only allow the app's encryption on HTTPS pages (`localhost` is the exception, which is why a desktop browser works for testing). Put the relay behind HTTPS, for example with a tunnel:
+Phone browsers only allow the app's encryption on HTTPS pages (`localhost` is the only exception). The released app uses the hosted relay, which already has HTTPS. When you run your own relay locally, give it a temporary HTTPS address with a tunnel such as [ngrok](https://ngrok.com) (`ngrok http 8787`), set `publicUrl` in the bridge's settings file (tray → **Open settings file**) to that address, and restart the bridge.
 
-```sh
-ngrok http --url=<your-domain> 8787
-```
+`start-tellpc.ps1` starts the relay, a tunnel and the bridge together. Put your tunnel domain in `tellpc.local.json` (not committed): `{ "ngrokDomain": "your-domain.ngrok-free.dev" }`.
 
-Then set `publicUrl` to `https://<your-domain>` in the bridge's settings file (tray → **Open settings file**) and restart the bridge. `relayUrl` stays `ws://127.0.0.1:8787/relay`.
+### Running your own relay
 
-`start-tellpc.ps1` starts the relay, the tunnel and the bridge together. Put your tunnel domain in `tellpc.local.json` (not committed):
-
-```json
-{ "ngrokDomain": "your-domain.ngrok-free.dev" }
-```
+The relay is a small Node.js server (`npm run relay`) that also serves the phone app. Put it behind HTTPS on any host, then set the bridge's `relayUrl` (`wss://<host>/relay`) and `publicUrl` (`https://<host>`). The relay can't read messages, so you don't have to trust whoever hosts it.
 
 ## Updating Opensky
 
