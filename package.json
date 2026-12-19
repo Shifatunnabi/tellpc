@@ -1,6 +1,6 @@
 {
   "name": "tellpc",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "Tell your PC what to do, from your phone.",
   "type": "module",

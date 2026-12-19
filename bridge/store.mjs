@@ -11,8 +11,8 @@ import { createIdentity, exportIdentity, importIdentity } from "../shared/crypto
 // The public relay on Cloudflare (cloudflare/worker.mjs). To use your own
 // relay instead, change both in the settings file.
 export const DEFAULT_SETTINGS = {
-  relayUrl: "wss://tellpc.joytoybd.workers.dev/relay",
-  publicUrl: "https://tellpc.joytoybd.workers.dev",
+  relayUrl: "wss://tellpc.shifatdev.workers.dev/relay",
+  publicUrl: "https://tellpc.shifatdev.workers.dev",
   provider: "chatgpt",
   model: "",
   enabled: true,

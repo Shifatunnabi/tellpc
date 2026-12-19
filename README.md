@@ -77,7 +77,7 @@ Phone browsers only allow the app's encryption on HTTPS pages (`localhost` is th
 
 ### Running your own relay
 
-By default the bridge uses the public relay at `https://tellpc.joytoybd.workers.dev`. The relay can't read messages, so you don't have to trust whoever hosts it, but you can run your own:
+By default the bridge uses the public relay at `https://tellpc.shifatdev.workers.dev`. The relay can't read messages, so you don't have to trust whoever hosts it, but you can run your own:
 
 - **Cloudflare Workers (free plan):** `npx wrangler login`, then `npm run deploy:relay`. The code is in `cloudflare/worker.mjs`; `npm run dev:relay` runs it locally.
 - **Any Node.js host:** `npm run relay`, behind HTTPS.
