@@ -12,9 +12,14 @@
     "setup": "node scripts/setup-opensky.mjs && npm --prefix bridge install && node bridge/node_modules/electron/install.js",
     "relay": "node relay/server.mjs",
     "bridge": "npm --prefix bridge start",
-    "test": "node --test test/*.test.mjs"
+    "test": "node --test test/*.test.mjs",
+    "dev:relay": "wrangler dev --port 8788",
+    "deploy:relay": "wrangler deploy"
   },
   "dependencies": {
     "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "wrangler": "^4.172.1"
   }
 }

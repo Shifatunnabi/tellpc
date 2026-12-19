@@ -77,7 +77,12 @@ Phone browsers only allow the app's encryption on HTTPS pages (`localhost` is th
 
 ### Running your own relay
 
-The relay is a small Node.js server (`npm run relay`) that also serves the phone app. Put it behind HTTPS on any host, then set the bridge's `relayUrl` (`wss://<host>/relay`) and `publicUrl` (`https://<host>`). The relay can't read messages, so you don't have to trust whoever hosts it.
+By default the bridge uses the public relay at `https://tellpc.joytoybd.workers.dev`. The relay can't read messages, so you don't have to trust whoever hosts it, but you can run your own:
+
+- **Cloudflare Workers (free plan):** `npx wrangler login`, then `npm run deploy:relay`. The code is in `cloudflare/worker.mjs`; `npm run dev:relay` runs it locally.
+- **Any Node.js host:** `npm run relay`, behind HTTPS.
+
+Then set the bridge's `relayUrl` (`wss://<host>/relay`) and `publicUrl` (`https://<host>`) in its settings file. `node scripts/check-relay.mjs https://<host>` checks any relay from the outside.
 
 ## Updating Opensky
 

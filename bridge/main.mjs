@@ -127,7 +127,7 @@ function sendStatus(phone) {
 
 async function sendScreenshot(phone) {
   try {
-    const image = await screen.frame();
+    const image = await screen.phoneFrame();
     await sendTo(phone, { t: "screenshot", image, at: Date.now() });
   } catch (e) {
     await sendTo(phone, { t: "error", message: "Couldn't take a screenshot: " + e.message });

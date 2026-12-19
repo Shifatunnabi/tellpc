@@ -14,3 +14,7 @@ Thumbs.db
 
 # Notes for upstream Opensky reports (already posted)
 contrib/
+
+# Cloudflare build output and local state
+.worker-assets/
+.wrangler/

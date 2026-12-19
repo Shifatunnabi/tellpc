@@ -62,6 +62,23 @@ export function createScreen() {
       const small = image.resize({ ...fit(width, height), quality: "good" });
       return "data:image/jpeg;base64," + small.toJPEG(78).toString("base64");
     },
+    // The picture the phone gets. Smaller than the model's: the Cloudflare
+    // relay accepts messages up to 1 MiB, and base64 plus encryption make a
+    // JPEG about 1.8 times bigger. Quality drops until it fits comfortably.
+    async phoneFrame(signal) {
+      const image = whole(signal);
+      const { width, height } = image.getSize();
+      const scale = Math.min(1, 1280 / Math.max(width, height));
+      const small = image.resize({
+        width: Math.max(1, Math.round(width * scale)),
+        height: Math.max(1, Math.round(height * scale)),
+        quality: "good",
+      });
+      for (const quality of [72, 60, 48, 36]) {
+        const jpeg = small.toJPEG(quality);
+        if (jpeg.length <= 420 * 1024 || quality === 36) return "data:image/jpeg;base64," + jpeg.toString("base64");
+      }
+    },
     // Exact patches Opensky compares before and after an action, as PNG.
     // Only the patch is copied, not the whole screen.
     async crop(arg, signal) {

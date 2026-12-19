@@ -8,9 +8,11 @@ import path from "node:path";
 import { safeStorage } from "electron";
 import { createIdentity, exportIdentity, importIdentity } from "../shared/crypto.mjs";
 
+// The public relay on Cloudflare (cloudflare/worker.mjs). To use your own
+// relay instead, change both in the settings file.
 export const DEFAULT_SETTINGS = {
-  relayUrl: "ws://127.0.0.1:8787/relay",
-  publicUrl: "http://localhost:8787",
+  relayUrl: "wss://tellpc.joytoybd.workers.dev/relay",
+  publicUrl: "https://tellpc.joytoybd.workers.dev",
   provider: "chatgpt",
   model: "",
   enabled: true,
