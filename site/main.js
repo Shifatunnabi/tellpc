@@ -2,8 +2,7 @@
 // buttons pointing at the Download section (GitHub buttons hide instead).
 const LINKS = {
   github: "https://github.com/Shifatunnabi/tellpc",
-  // Set to "https://github.com/Shifatunnabi/tellpc/releases/latest" once the first installer is released.
-  download: "",
+  download: "https://github.com/Shifatunnabi/tellpc/releases/latest",
   webapp: "/app/", // the phone app, served by the same relay as this page
 };
 
