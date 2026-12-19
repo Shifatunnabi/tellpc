@@ -61,7 +61,7 @@ async function boot() {
       "message",
       "Open TellPC over HTTPS. Browsers only allow its encryption on secure pages (or on localhost).",
     );
-  navigator.serviceWorker?.register("/sw.js").catch(() => {});
+  navigator.serviceWorker?.register("/app/sw.js", { scope: "/app/" }).catch(() => {});
 
   identity = await load("identity");
   if (!identity) {

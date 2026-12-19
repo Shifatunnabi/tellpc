@@ -100,14 +100,21 @@ test("presence reports who is online", async (t) => {
   assert.deepEqual(await answer.promise, { [pcId]: true, BBBBBBBBBBBBBBBBBBBBBB: false });
 });
 
-test("the web app is served, and paths can't escape its folders", async (t) => {
+test("the landing page and phone app are served, and paths can't escape their folders", async (t) => {
   const relay = await createRelay({ port: 0, log: quiet });
   t.after(() => relay.close());
   const base = `http://127.0.0.1:${relay.port}`;
-  const page = await fetch(base + "/");
-  assert.equal(page.status, 200);
-  assert.match(page.headers.get("content-security-policy"), /script-src 'self'/);
+  const landing = await fetch(base + "/");
+  assert.equal(landing.status, 200);
+  assert.match(await landing.text(), /<title>TellPC/);
+  assert.match(landing.headers.get("content-security-policy"), /script-src 'self'/);
+  const app = await fetch(base + "/app/");
+  assert.equal(app.status, 200);
+  assert.match(await app.text(), /\/app\/app\.mjs/);
+  assert.equal((await fetch(base + "/app", { redirect: "manual" })).status, 301);
+  assert.equal((await fetch(base + "/app/app.mjs")).status, 200);
   assert.equal((await fetch(base + "/shared/crypto.mjs")).status, 200);
+  assert.equal((await fetch(base + "/app/%2e%2e/package.json")).status, 404);
   assert.equal((await fetch(base + "/%2e%2e/package.json")).status, 404);
   assert.equal((await fetch(base + "/shared/%2e%2e/relay/server.mjs")).status, 404);
 });

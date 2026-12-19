@@ -32,10 +32,14 @@ await check("health answers ok", async () => {
   const r = await fetch(base + "/health");
   if ((await r.text()) !== "ok") throw Error("status " + r.status);
 });
-await check("phone app is served with security headers", async () => {
+await check("landing page is served at /", async () => {
   const r = await fetch(base + "/");
+  if (!/<title>TellPC/.test(await r.text())) throw Error("status " + r.status);
+});
+await check("phone app is served at /app/ with security headers", async () => {
+  const r = await fetch(base + "/app/");
   const html = await r.text();
-  if (!html.includes("app.mjs")) throw Error("no app script in page");
+  if (!html.includes("/app/app.mjs")) throw Error("no app script in page");
   if (!/script-src 'self'/.test(r.headers.get("content-security-policy") || "")) throw Error("no CSP");
 });
 await check("shared code is served", async () => {

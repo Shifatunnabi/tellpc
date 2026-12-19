@@ -1,10 +1,10 @@
-// Every outside link on the page, in one place. Fill these in when the
-// GitHub repository, the release and the hosted phone app exist. Until then,
-// download links point to the Download section.
+// Every outside link on the page, in one place. Leave one empty to keep its
+// buttons pointing at the Download section (GitHub buttons hide instead).
 const LINKS = {
-  github: "", // e.g. "https://github.com/<you>/hither"
-  download: "", // e.g. "https://github.com/<you>/hither/releases/latest"
-  webapp: "", // e.g. "https://app.hither.app"
+  github: "https://github.com/Shifatunnabi/tellpc",
+  // Set to "https://github.com/Shifatunnabi/tellpc/releases/latest" once the first installer is released.
+  download: "",
+  webapp: "/app/", // the phone app, served by the same relay as this page
 };
 
 for (const a of document.querySelectorAll("[data-link]")) {

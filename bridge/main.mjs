@@ -244,7 +244,7 @@ function stopJob(reason) {
 async function startPairing() {
   if (pairing) return pairing.window?.focus();
   const secret = randomToken(18);
-  const link = pairLink(settings.publicUrl, { id: myId, agree: toB64(myAgree), secret });
+  const link = pairLink(settings.publicUrl.replace(/\/+$/, "") + "/app", { id: myId, agree: toB64(myAgree), secret });
   const qr = await QRCode.toDataURL(link, { margin: 1, width: 320, errorCorrectionLevel: "M" });
   const window = new BrowserWindow({
     width: 440,

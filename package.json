@@ -14,7 +14,7 @@
     "bridge": "npm --prefix bridge start",
     "test": "node --test test/*.test.mjs",
     "dev:relay": "wrangler dev --port 8788",
-    "deploy:relay": "wrangler deploy"
+    "deploy:relay": "node scripts/build-worker-assets.mjs && wrangler deploy"
   },
   "dependencies": {
     "ws": "^8.18.0"

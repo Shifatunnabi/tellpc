@@ -9,7 +9,11 @@ import { WebSocketServer } from "ws";
 import { randomToken, verifyChallenge } from "../shared/crypto.mjs";
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
-const folders = { web: path.join(root, "web"), shared: path.join(root, "shared") };
+const folders = {
+  site: path.join(root, "site"),
+  web: path.join(root, "web"),
+  shared: path.join(root, "shared"),
+};
 
 const types = {
   ".html": "text/html; charset=utf-8",
@@ -51,10 +55,17 @@ async function serveStatic(req, res) {
     res.writeHead(400, securityHeaders).end();
     return;
   }
-  if (pathname === "/") pathname = "/index.html";
+  // The same layout as the Cloudflare relay: landing page at /, phone app at /app/.
+  if (pathname === "/app") {
+    res.writeHead(301, { ...securityHeaders, Location: "/app/" }).end();
+    return;
+  }
+  if (pathname.endsWith("/")) pathname += "index.html";
   const [base, rest] = pathname.startsWith("/shared/")
     ? [folders.shared, pathname.slice("/shared/".length)]
-    : [folders.web, pathname.slice(1)];
+    : pathname.startsWith("/app/")
+      ? [folders.web, pathname.slice("/app/".length)]
+      : [folders.site, pathname.slice(1)];
   const file = path.resolve(base, rest);
   const type = types[path.extname(file)];
   if (!type || !file.startsWith(base + path.sep)) {

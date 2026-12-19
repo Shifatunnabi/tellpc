@@ -6,11 +6,11 @@
     <meta name="theme-color" content="#0f1420" />
     <meta name="referrer" content="no-referrer" />
     <title>TellPC</title>
-    <link rel="manifest" href="/manifest.webmanifest" />
-    <link rel="icon" href="/icon-192.png" />
-    <link rel="apple-touch-icon" href="/icon-192.png" />
-    <link rel="stylesheet" href="/style.css" />
-    <script type="module" src="/app.mjs"></script>
+    <link rel="manifest" href="/app/manifest.webmanifest" />
+    <link rel="icon" href="/app/icon-192.png" />
+    <link rel="apple-touch-icon" href="/app/icon-192.png" />
+    <link rel="stylesheet" href="/app/style.css" />
+    <script type="module" src="/app/app.mjs"></script>
   </head>
   <body>
     <!-- Only one tab or window can be connected at a time. -->
@@ -21,14 +21,14 @@
 
     <!-- Shown while starting, and when the browser can't run the app. -->
     <section id="view-message" class="view center">
-      <img src="/icon-192.png" width="72" height="72" alt="" />
+      <img src="/app/icon-192.png" width="72" height="72" alt="" />
       <h1>TellPC</h1>
       <p id="message-text">Starting…</p>
     </section>
 
     <!-- Not paired yet. -->
     <section id="view-setup" class="view center" hidden>
-      <img src="/icon-192.png" width="72" height="72" alt="" />
+      <img src="/app/icon-192.png" width="72" height="72" alt="" />
       <h1>Control your PC from here</h1>
       <ol class="steps">
         <li>On your PC, open <strong>TellPC</strong> in the tray.</li>
@@ -39,7 +39,7 @@
 
     <!-- Opened from a PC's pairing QR code. -->
     <section id="view-pair" class="view center" hidden>
-      <img src="/icon-192.png" width="72" height="72" alt="" />
+      <img src="/app/icon-192.png" width="72" height="72" alt="" />
       <h1>Pair with your PC</h1>
       <p>Give this phone a name. Your PC shows it when it asks you to confirm.</p>
       <label class="field">
