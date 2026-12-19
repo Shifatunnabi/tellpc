@@ -6,288 +6,318 @@
     <title>TellPC: tell your PC what to do, from your phone</title>
     <meta
       name="description"
-      content="Tell your PC what to do from your phone. TellPC's AI agent does it on your computer and asks before anything important. Open source, end-to-end encrypted."
+      content="Text your computer from anywhere. An AI agent on your PC does the work and asks before anything important. Free, open source, end-to-end encrypted."
     />
-    <meta name="theme-color" content="#0B0B14" />
+    <meta name="theme-color" content="#07070d" />
     <meta property="og:title" content="TellPC: tell your PC what to do, from your phone" />
     <meta property="og:description" content="Text your computer. It does the work, and asks before anything important." />
-    <meta property="og:image" content="assets/icon.svg" />
     <link rel="icon" href="assets/icon.svg" type="image/svg+xml" />
     <link rel="icon" href="assets/favicon-32.png" sizes="32x32" />
     <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
-    <link rel="stylesheet" href="styles.css" />
+    <link rel="preload" href="fonts/inter.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="tailwind.css" />
+    <script src="vendor/gsap.min.js" defer></script>
+    <script src="vendor/ScrollTrigger.min.js" defer></script>
     <script src="main.js" defer></script>
   </head>
-  <body>
-    <header class="nav">
-      <a class="brand" href="#top" aria-label="TellPC home">
-        <img src="assets/icon.svg" width="34" height="34" alt="" />
-        <span>Tell<b>PC</b></span>
-      </a>
-      <nav aria-label="Main">
-        <a href="#how">How it works</a>
-        <a href="#safety">Safety</a>
-        <a href="#faq">FAQ</a>
-      </nav>
-      <a class="btn btn-ghost small" data-link="github" href="#">GitHub</a>
+  <body class="grain overflow-x-hidden">
+    <!-- Background glows -->
+    <div aria-hidden="true" class="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
+      <div class="absolute -top-40 left-1/2 h-[720px] w-[1100px] -translate-x-1/2 rounded-full bg-[radial-gradient(closest-side,rgb(124_108_255/0.28),transparent)] blur-2xl"></div>
+      <div class="absolute top-[60%] -left-40 h-[500px] w-[700px] rounded-full bg-[radial-gradient(closest-side,rgb(79_70_229/0.16),transparent)] blur-2xl"></div>
+    </div>
+
+    <!-- Nav -->
+    <header class="sticky top-0 z-50">
+      <div class="mx-3 mt-3 flex max-w-6xl items-center gap-4 rounded-2xl px-3 py-2 glass sm:mx-6 sm:gap-6 sm:px-4 sm:py-2.5 lg:mx-auto">
+        <a href="#top" class="flex items-center gap-2.5 text-[17px] font-semibold tracking-tight" aria-label="TellPC home">
+          <img src="assets/icon.svg" width="30" height="30" alt="" class="rounded-lg" />
+          <span>Tell<span class="text-violet">PC</span></span>
+        </a>
+        <nav class="ml-auto hidden items-center gap-7 text-sm text-mist md:flex" aria-label="Main">
+          <a class="transition hover:text-white" href="#how">How it works</a>
+          <a class="transition hover:text-white" href="#safety">Safety</a>
+          <a class="transition hover:text-white" href="#ai">Your AI</a>
+          <a class="transition hover:text-white" href="#faq">FAQ</a>
+        </nav>
+        <a data-link="github" href="#" class="ml-auto hidden text-sm text-mist transition hover:text-white sm:inline md:ml-0">GitHub</a>
+        <a data-link="download" href="#download" class="btn-primary ml-auto !px-4 !py-2 text-sm sm:ml-0">Download</a>
+      </div>
     </header>
 
-    <main id="top">
+    <main id="top" class="relative z-10">
       <!-- Hero -->
-      <section class="hero">
-        <div class="hero-copy">
-          <p class="eyebrow"><span class="dot"></span> Open source · Windows · any phone</p>
-          <h1>Your PC, <span class="gradient">from your pocket.</span></h1>
-          <p class="lede">
-            Text your computer from anywhere. An AI agent on your PC opens the apps, finds the files and
-            does the clicking, and asks you before anything important.
+      <section class="mx-auto grid max-w-6xl items-center gap-14 px-6 pb-20 pt-16 lg:grid-cols-[1.05fr_1fr] lg:pt-24">
+        <div>
+          <a href="#how" class="hero-in inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-[13px] text-mist glass">
+            <span class="relative flex h-2 w-2"><span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-mint opacity-60"></span><span class="relative inline-flex h-2 w-2 rounded-full bg-mint"></span></span>
+            Free &amp; open source · Windows · any phone
+          </a>
+          <h1 class="hero-in mt-6 text-5xl font-semibold leading-[1.02] tracking-[-0.035em] sm:text-6xl lg:text-7xl">
+            Your PC,<br /><span class="text-gradient">from your pocket.</span>
+          </h1>
+          <p class="hero-in mt-6 max-w-xl text-lg leading-relaxed text-mist sm:text-xl">
+            Text your computer from anywhere. An AI agent on your PC opens the apps, finds the files and does the
+            clicking, and asks you before anything important.
           </p>
-          <div class="cta">
-            <a class="btn btn-primary" data-link="download" href="#download">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.5 10.5 4.4v7.1H3zm8.5-1.2L21 3v8.5h-9.5zM3 12.5h7.5v7.1L3 18.5zm8.5 0H21V21l-9.5-1.3z"/></svg>
+          <div class="hero-in mt-9 flex flex-wrap gap-3">
+            <a data-link="download" href="#download" class="btn-primary">
+              <svg viewBox="0 0 24 24" class="h-4 w-4 fill-current" aria-hidden="true"><path d="M3 5.5 10.5 4.4v7.1H3zm8.5-1.2L21 3v8.5h-9.5zM3 12.5h7.5v7.1L3 18.5zm8.5 0H21V21l-9.5-1.3z" /></svg>
               Download for Windows
             </a>
-            <a class="btn btn-ghost" data-link="webapp" href="#download">Open the phone app</a>
+            <a data-link="github" href="#" class="btn-ghost">
+              <svg viewBox="0 0 24 24" class="h-4 w-4 fill-current" aria-hidden="true"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z" /></svg>
+              Star on GitHub
+            </a>
           </div>
-          <p class="fine">Free. No account needed. Works with your ChatGPT plan or a local AI.</p>
+          <dl class="hero-in mt-10 grid max-w-md grid-cols-3 gap-6 border-t border-line pt-6 text-sm">
+            <div><dt class="text-mist">Setup</dt><dd class="mt-1 font-semibold">5 minutes</dd></div>
+            <div><dt class="text-mist">Price</dt><dd class="mt-1 font-semibold">Free</dd></div>
+            <div><dt class="text-mist">Encryption</dt><dd class="mt-1 font-semibold">End to end</dd></div>
+          </dl>
         </div>
 
-        <!-- Phone mock-up: the real flow, as text -->
-        <div class="hero-visual" aria-label="Example: asking TellPC to email an invoice from your phone">
-          <div class="glow" aria-hidden="true"></div>
-          <div class="phone">
-            <div class="phone-top">
-              <span class="status-dot"></span>
-              <div>
-                <strong>Home PC</strong>
-                <small>Online</small>
-              </div>
+        <!-- Animated scene: phone → encrypted beam → PC -->
+        <div class="relative mx-auto flex w-full max-w-[560px] items-center justify-center sm:justify-start" aria-label="Animation: a request sent from a phone, carried out on the PC, approved with one tap">
+          <div aria-hidden="true" class="absolute inset-x-6 inset-y-10 rounded-[3rem] bg-[radial-gradient(closest-side,rgb(124_108_255/0.45),transparent)] blur-3xl"></div>
+
+          <!-- PC window, behind -->
+          <div id="pc" class="absolute -right-4 top-2 hidden w-[270px] lg:-right-16 xl:-right-24 overflow-hidden rounded-2xl bg-ink-2/90 ring-1 ring-white/10 shadow-2xl sm:block">
+            <div class="flex items-center gap-1.5 border-b border-line px-3 py-2">
+              <span class="h-2.5 w-2.5 rounded-full bg-white/15"></span><span class="h-2.5 w-2.5 rounded-full bg-white/15"></span><span class="h-2.5 w-2.5 rounded-full bg-white/15"></span>
+              <span class="ml-2 text-[11px] text-mist">Home PC</span>
             </div>
-            <div class="chat">
-              <p class="bubble you">Open Downloads, find the March invoice and email it to accounts@studio.co</p>
-              <p class="step">Looking at your screen…</p>
-              <p class="step action">→ open “downloads”</p>
-              <p class="step action">→ attach “Invoice-March.pdf”</p>
-              <div class="ask">
-                <strong>Allow this on your PC?</strong>
-                <span class="why">This could send something.</span>
-                <span class="what">Send email to accounts@studio.co</span>
-                <div class="ask-buttons">
-                  <span class="deny">Deny</span>
-                  <span class="allow">Allow</span>
+            <div class="space-y-1.5 p-3 text-[12px]">
+              <div class="pc-row flex items-center gap-2 rounded-lg px-2 py-1.5 text-mist"><span>📁</span> Downloads</div>
+              <div class="pc-row flex items-center gap-2 rounded-lg px-2 py-1.5 text-mist"><span>📄</span> Invoice-March.pdf</div>
+              <div class="pc-row flex items-center gap-2 rounded-lg px-2 py-1.5 text-mist"><span>✉️</span> New email to Sam</div>
+            </div>
+            <div id="pc-banner" class="mx-3 mb-3 flex items-center gap-2 rounded-lg bg-amber/10 px-2.5 py-2 text-[11px] text-amber opacity-0 ring-1 ring-amber/30">
+              <span class="h-1.5 w-1.5 rounded-full bg-amber"></span> Controlled remotely
+            </div>
+            <svg id="pc-pointer" class="absolute left-10 top-16 h-5 w-5 opacity-0 drop-shadow" viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" stroke="#07070d" stroke-width="1.2" d="M4 2v17l4.5-4.2 3 6.6 3-1.3-3-6.5H18z" /></svg>
+          </div>
+
+          <!-- Beam -->
+          <div aria-hidden="true" class="absolute left-[48%] top-[30%] hidden h-[2px] w-[18%] sm:block">
+            <div class="beam h-full w-full opacity-70"></div>
+            <span id="packet" class="absolute -top-[9px] left-0 grid h-5 w-5 place-items-center rounded-full bg-violet text-[10px] opacity-0 shadow-[0_0_20px_rgb(124_108_255)]">🔒</span>
+          </div>
+
+          <!-- Phone -->
+          <div id="phone" class="relative z-10 w-[260px] rounded-[2.6rem] bg-gradient-to-b from-[#1a1a2e] to-[#0c0c16] p-2.5 shadow-[0_50px_100px_-30px_rgb(0_0_0/0.9)] ring-1 ring-white/15 sm:mr-auto">
+            <div class="relative h-[540px] overflow-hidden rounded-[2.1rem] bg-ink">
+              <div class="absolute left-1/2 top-2 h-5 w-24 -translate-x-1/2 rounded-full bg-black"></div>
+              <div class="flex items-center gap-2.5 px-4 pb-3 pt-10">
+                <img src="assets/icon.svg" width="26" height="26" alt="" class="rounded-md" />
+                <div class="leading-tight">
+                  <div class="text-[13px] font-semibold">Home PC</div>
+                  <div class="flex items-center gap-1 text-[11px] text-mint"><span class="h-1.5 w-1.5 rounded-full bg-mint"></span><span id="ph-state">Online</span></div>
                 </div>
               </div>
-              <p class="bubble pc">Done. I emailed <b>Invoice-March.pdf</b> to accounts@studio.co.</p>
+              <div id="chat" class="flex flex-col gap-2 px-3 text-[12.5px] leading-snug">
+                <p id="m-you" class="ml-auto max-w-[85%] rounded-2xl rounded-br-md bg-gradient-to-br from-violet to-indigo px-3 py-2 opacity-0">Find the March invoice and email it to Sam</p>
+                <p class="m-step text-[11.5px] text-mist opacity-0">Looking at your screen…</p>
+                <p class="m-step text-[11.5px] text-amber opacity-0">→ open “Downloads”</p>
+                <p class="m-step text-[11.5px] text-amber opacity-0">→ attach “Invoice-March.pdf”</p>
+                <div id="m-ask" class="rounded-2xl bg-amber/[0.07] p-3 opacity-0 ring-1 ring-amber/60">
+                  <div class="text-[12px] font-semibold">Allow this on your PC?</div>
+                  <div class="mt-0.5 text-[11px] font-semibold text-amber">This could send something.</div>
+                  <div class="mt-0.5 text-[11px] text-mist">Send email to sam@studio.co</div>
+                  <div class="mt-2.5 grid grid-cols-2 gap-2 text-[11.5px] font-semibold">
+                    <span class="rounded-lg bg-white/5 py-1.5 text-center ring-1 ring-white/10">Deny</span>
+                    <span id="allow" class="relative rounded-lg bg-gradient-to-br from-violet to-indigo py-1.5 text-center">Allow<span id="tap" class="absolute left-1/2 top-1/2 h-8 w-8 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/50 opacity-0"></span></span>
+                  </div>
+                </div>
+                <p id="m-done" class="max-w-[90%] rounded-2xl rounded-bl-md bg-white/[0.07] px-3 py-2 opacity-0">Done ✓ Emailed <b>Invoice-March.pdf</b> to Sam.</p>
+              </div>
+              <div class="absolute inset-x-3 bottom-4 flex items-center gap-2 rounded-xl bg-white/[0.05] px-3 py-2.5 ring-1 ring-white/10">
+                <span id="typed" class="min-h-[16px] flex-1 truncate text-[12px] text-white/90"></span>
+                <span id="caret" class="h-4 w-[1.5px] bg-violet"></span>
+                <span class="grid h-7 w-7 place-items-center rounded-lg bg-gradient-to-br from-violet to-indigo text-[13px]">↑</span>
+              </div>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- Strip -->
-      <section class="strip" aria-label="Highlights">
-        <div><strong>End-to-end</strong><span>encrypted, phone to PC</span></div>
-        <div><strong>Asks first</strong><span>before it sends, pays or deletes</span></div>
-        <div><strong>Your AI</strong><span>ChatGPT plan or fully local</span></div>
-        <div><strong>MIT</strong><span>open source, built on Opensky</span></div>
+      <!-- Trust strip -->
+      <section class="mx-auto max-w-6xl px-6">
+        <div class="reveal grid grid-cols-2 gap-px overflow-hidden rounded-2xl bg-line ring-1 ring-line md:grid-cols-4">
+          <div class="bg-ink-2 p-5"><div class="font-semibold">End-to-end encrypted</div><div class="text-sm text-mist">phone to PC, nobody in between</div></div>
+          <div class="bg-ink-2 p-5"><div class="font-semibold">Asks first</div><div class="text-sm text-mist">before it sends, pays or deletes</div></div>
+          <div class="bg-ink-2 p-5"><div class="font-semibold">Your AI</div><div class="text-sm text-mist">ChatGPT plan or fully local</div></div>
+          <div class="bg-ink-2 p-5"><div class="font-semibold">Open source</div><div class="text-sm text-mist">MIT, built on Opensky</div></div>
+        </div>
       </section>
 
-      <!-- Purpose -->
-      <section class="purpose">
-        <h2>Your computer has everything. You just aren't next to it.</h2>
-        <p>
-          The file you need, the app you use, the account that's signed in: it's all on the PC at home or at
-          the office. Remote desktop apps make you squint at a tiny copy of your screen and drag a mouse
-          with your thumb. TellPC works the other way around. <b>You say what you want, and your PC does it.</b>
+      <!-- Problem -->
+      <section class="mx-auto max-w-3xl px-6 pt-32 text-center">
+        <h2 class="reveal section-title">Your computer has everything.<br /><span class="text-mist">You just aren't next to it.</span></h2>
+        <p class="reveal mt-6 text-lg leading-relaxed text-mist">
+          Remote desktop makes you squint at a tiny copy of your screen and drag a mouse with your thumb. TellPC works the
+          other way around: <span class="text-white">you say what you want, and your PC does it.</span>
         </p>
       </section>
 
       <!-- How it works -->
-      <section id="how" class="section">
-        <p class="kicker">How it works</p>
-        <h2>Set up once. Ask from anywhere.</h2>
-        <ol class="steps">
-          <li>
-            <span class="num">1</span>
-            <h3>Install on your PC</h3>
-            <p>Run the installer and choose your AI: sign in with ChatGPT, or keep everything on your computer with a local model.</p>
-          </li>
-          <li>
-            <span class="num">2</span>
-            <h3>Pair your phone</h3>
-            <p>Scan the QR code with your camera and confirm on the PC. No app store, no account: it's a web app you add to your home screen.</p>
-          </li>
-          <li>
-            <span class="num">3</span>
-            <h3>Ask in plain words</h3>
-            <p>Type what you need. Watch each step and a screenshot as it happens, and approve anything that matters with one tap.</p>
-          </li>
-        </ol>
-
-        <div class="flow" aria-label="How a request travels">
-          <div class="node">
-            <span class="icon">📱</span>
-            <strong>Your phone</strong>
-            <small>encrypts your request</small>
-          </div>
-          <div class="link"><span>sealed</span></div>
-          <div class="node">
-            <span class="icon">🛰️</span>
-            <strong>Relay</strong>
-            <small>passes it on, can't read it</small>
-          </div>
-          <div class="link"><span>sealed</span></div>
-          <div class="node">
-            <span class="icon">💻</span>
-            <strong>Your PC</strong>
-            <small>the agent does the work</small>
-          </div>
+      <section id="how" class="mx-auto max-w-6xl scroll-mt-24 px-6 pt-32">
+        <p class="reveal kicker">How it works</p>
+        <h2 class="reveal section-title mt-3">Set up once. Ask from anywhere.</h2>
+        <div class="mt-12 grid gap-5 md:grid-cols-3">
+          <article class="reveal group relative overflow-hidden rounded-3xl p-7 glass">
+            <div class="text-sm font-semibold text-violet">01</div>
+            <h3 class="mt-3 text-xl font-semibold">Install on your PC</h3>
+            <p class="mt-2 text-mist">Run the installer and choose your AI: your ChatGPT plan, or a local model that keeps everything on your computer.</p>
+            <div class="mt-6 flex items-center gap-2 rounded-xl bg-white/[0.04] p-3 text-sm ring-1 ring-line"><img src="assets/icon.svg" width="22" height="22" alt="" class="rounded" /> TellPC is running in the tray</div>
+          </article>
+          <article class="reveal group relative overflow-hidden rounded-3xl p-7 glass">
+            <div class="text-sm font-semibold text-violet">02</div>
+            <h3 class="mt-3 text-xl font-semibold">Scan to pair</h3>
+            <p class="mt-2 text-mist">Point your phone's camera at the QR code and confirm on the PC. No app store, no account.</p>
+            <div class="mt-6 grid grid-cols-[auto_1fr] items-center gap-3 rounded-xl bg-white/[0.04] p-3 text-sm ring-1 ring-line">
+              <div class="grid h-10 w-10 grid-cols-3 gap-[2px] rounded bg-white p-1" aria-hidden="true"><i class="bg-ink"></i><i></i><i class="bg-ink"></i><i></i><i class="bg-ink"></i><i></i><i class="bg-ink"></i><i class="bg-ink"></i><i class="bg-ink"></i></div>
+              Allow “Sam's phone”?
+            </div>
+          </article>
+          <article class="reveal group relative overflow-hidden rounded-3xl p-7 glass">
+            <div class="text-sm font-semibold text-violet">03</div>
+            <h3 class="mt-3 text-xl font-semibold">Ask in plain words</h3>
+            <p class="mt-2 text-mist">Type what you need. Watch every step and a screenshot as it happens, and approve what matters with one tap.</p>
+            <div class="mt-6 rounded-xl bg-gradient-to-br from-violet to-indigo px-3 py-2.5 text-sm">“Save the report as PDF on my Desktop”</div>
+          </article>
         </div>
       </section>
 
-      <!-- Use cases -->
-      <section class="section">
-        <p class="kicker">Things people ask for</p>
-        <h2>Small errands that used to need you at your desk.</h2>
-        <div class="cases">
-          <p>“Find the signed contract in Documents and email it to Sam.”</p>
-          <p>“Save that report as PDF on my Desktop.”</p>
-          <p>“Open my project and start the dev server.”</p>
-          <p>“What's taking up space in Downloads?”</p>
-          <p>“Show me my screen.”</p>
-          <p>“Put the latest photos from the camera folder in a new folder called Trip.”</p>
+      <!-- Bento: what it does -->
+      <section class="mx-auto max-w-6xl px-6 pt-32">
+        <p class="reveal kicker">Everyday errands</p>
+        <h2 class="reveal section-title mt-3">The things that used to need you at your desk.</h2>
+        <div class="mt-12 grid auto-rows-[minmax(150px,auto)] gap-5 md:grid-cols-6">
+          <div class="reveal rounded-3xl p-7 glass md:col-span-4">
+            <div class="text-sm text-mist">Files</div>
+            <p class="mt-2 text-2xl font-semibold tracking-tight">“Find the signed contract in Documents and email it to Sam.”</p>
+          </div>
+          <div class="reveal rounded-3xl p-7 glass md:col-span-2">
+            <div class="text-sm text-mist">Look</div>
+            <p class="mt-2 text-2xl font-semibold tracking-tight">“Show me my screen.”</p>
+          </div>
+          <div class="reveal rounded-3xl p-7 glass md:col-span-2">
+            <div class="text-sm text-mist">Work</div>
+            <p class="mt-2 text-2xl font-semibold tracking-tight">“Open my project and start the dev server.”</p>
+          </div>
+          <div class="reveal rounded-3xl p-7 glass md:col-span-4">
+            <div class="text-sm text-mist">Tidy</div>
+            <p class="mt-2 text-2xl font-semibold tracking-tight">“Put the latest camera photos in a new folder called Trip.”</p>
+          </div>
         </div>
       </section>
 
       <!-- Safety -->
-      <section id="safety" class="section">
-        <p class="kicker">Safety</p>
-        <h2>Built for an app that can use your computer.</h2>
-        <div class="grid">
-          <article class="card">
-            <h3>Asks before it matters</h3>
-            <p>Anything that could send, pay, delete, run a command or move something waits for <b>Allow</b> on your phone, with a picture of exactly where it will click. Silence never counts as yes.</p>
-          </article>
-          <article class="card">
-            <h3>End-to-end encrypted</h3>
-            <p>Your phone and PC share a key nobody else has. The relay in the middle can't read, change, redirect or replay a single message.</p>
-          </article>
-          <article class="card">
-            <h3>Paired, not public</h3>
-            <p>A phone joins only by scanning a one-time QR code, and someone at the PC has to click Allow. Remove any phone from the tray at any time.</p>
-          </article>
-          <article class="card">
-            <h3>You can always stop it</h3>
-            <p>Tap Stop on the phone. At the PC, a “Controlled remotely” banner shows while it works, moving the mouse pauses it, and one switch turns remote control off.</p>
-          </article>
-          <article class="card">
-            <h3>No open ports</h3>
-            <p>Your PC connects out to the relay. Nothing on your home network is exposed, and there's no router setup.</p>
-          </article>
-          <article class="card">
-            <h3>Open source</h3>
-            <p>Every line is on GitHub under the MIT license. Read it, run your own relay, or help make it better.</p>
-          </article>
+      <section id="safety" class="mx-auto max-w-6xl scroll-mt-24 px-6 pt-32">
+        <div class="grid items-center gap-14 lg:grid-cols-2">
+          <div>
+            <p class="reveal kicker">Safety</p>
+            <h2 class="reveal section-title mt-3">Built for an app that can use your computer.</h2>
+            <p class="reveal mt-5 text-lg text-mist">You decide what happens. TellPC uses Opensky's own rules to spot anything risky, and waits for you.</p>
+            <ul class="mt-8 space-y-5">
+              <li class="reveal flex gap-4"><span class="mt-1 grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-violet/15 ring-1 ring-violet/30">✋</span><div><div class="font-semibold">Asks before it matters</div><div class="text-mist">Sending, paying, deleting or running a command waits for <span class="text-white">Allow</span> on your phone. Silence never counts as yes.</div></div></li>
+              <li class="reveal flex gap-4"><span class="mt-1 grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-violet/15 ring-1 ring-violet/30">🔒</span><div><div class="font-semibold">End-to-end encrypted</div><div class="text-mist">Your phone and PC share a key nobody else has. The relay can't read, change or replay a single message.</div></div></li>
+              <li class="reveal flex gap-4"><span class="mt-1 grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-violet/15 ring-1 ring-violet/30">🛑</span><div><div class="font-semibold">Always stoppable</div><div class="text-mist">Tap Stop. At the PC, a banner shows while it works, moving the mouse pauses it, and one switch turns it all off.</div></div></li>
+              <li class="reveal flex gap-4"><span class="mt-1 grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-violet/15 ring-1 ring-violet/30">🧩</span><div><div class="font-semibold">Paired, not public</div><div class="text-mist">A phone joins only with a one-time QR code and a click on the PC. No open ports, no router setup.</div></div></li>
+            </ul>
+          </div>
+          <div class="reveal relative">
+            <div aria-hidden="true" class="absolute inset-0 rounded-[2rem] bg-[radial-gradient(closest-side,rgb(245_177_76/0.18),transparent)] blur-2xl"></div>
+            <div class="relative mx-auto max-w-sm rounded-3xl p-6 glass">
+              <div class="text-sm text-mist">On your phone</div>
+              <div class="mt-3 rounded-2xl bg-amber/[0.07] p-4 ring-1 ring-amber/60">
+                <div class="font-semibold">Allow this on your PC?</div>
+                <div class="mt-1 text-sm font-semibold text-amber">This could delete something.</div>
+                <div class="mt-3 overflow-hidden rounded-xl ring-1 ring-line">
+                  <div class="relative h-28 bg-gradient-to-br from-[#1b1b30] to-[#111120] p-3 text-[12px] text-mist">
+                    <div class="flex items-center gap-2"><span>🗑️</span> Delete 14 files?</div>
+                    <div class="absolute bottom-3 right-3 flex gap-2"><span class="rounded-md bg-white/10 px-2 py-1">Cancel</span><span class="relative rounded-md bg-[#e5484d] px-2 py-1 text-white">Delete<span class="absolute -right-3 -top-3 h-9 w-9 rounded-full border-[3px] border-amber"></span></span></div>
+                  </div>
+                </div>
+                <div class="mt-3 grid grid-cols-2 gap-2 text-sm font-semibold"><span class="rounded-lg bg-white/5 py-2 text-center ring-1 ring-white/10">Deny</span><span class="rounded-lg bg-gradient-to-br from-violet to-indigo py-2 text-center">Allow</span></div>
+              </div>
+              <p class="mt-4 text-center text-xs text-mist">A picture of exactly where it will click.</p>
+            </div>
+          </div>
         </div>
       </section>
 
-      <!-- AI choice -->
-      <section class="section split">
-        <div>
-          <p class="kicker">Your AI, your call</p>
-          <h2>Smart in the cloud, or private on your PC.</h2>
-          <p>
-            TellPC doesn't come with an AI of its own. Use the ChatGPT plan you already pay for, or run a local
-            model with Ollama so nothing leaves your computer. The agent behind it is
-            <a href="https://github.com/saadkamal/opensky" rel="noopener">Opensky</a>, the open-source desktop agent.
-          </p>
+      <!-- AI -->
+      <section id="ai" class="mx-auto max-w-6xl scroll-mt-24 px-6 pt-32">
+        <p class="reveal kicker">Your AI, your call</p>
+        <h2 class="reveal section-title mt-3">Smart in the cloud, or private on your PC.</h2>
+        <div class="mt-12 grid gap-5 md:grid-cols-3">
+          <div class="reveal rounded-3xl p-7 glass ring-violet/40"><div class="text-lg font-semibold">ChatGPT</div><p class="mt-2 text-mist">Sign in with the plan you already have. Best for multi-step tasks.</p></div>
+          <div class="reveal rounded-3xl p-7 glass"><div class="text-lg font-semibold">Local with Ollama</div><p class="mt-2 text-mist">Free and private: nothing leaves your computer. Best for simple tasks.</p></div>
+          <div class="reveal rounded-3xl p-7 glass"><div class="text-lg font-semibold">Your own server <span class="ml-1 rounded-full bg-amber/15 px-2 py-0.5 align-middle text-xs text-amber">soon</span></div><p class="mt-2 text-mist">Any OpenAI-compatible endpoint, such as LM Studio.</p></div>
         </div>
-        <ul class="ai-list">
-          <li><strong>ChatGPT</strong><span>Sign in with your plan. Best for multi-step tasks.</span></li>
-          <li><strong>Local with Ollama</strong><span>Free and private. Slower, best for simple tasks.</span></li>
-          <li><strong>Your own server</strong><span>Any OpenAI-compatible endpoint, such as LM Studio. <em>Coming soon</em></span></li>
-        </ul>
+        <p class="reveal mt-6 text-sm text-mist">The agent behind TellPC is <a class="text-white underline decoration-white/30 underline-offset-4 hover:decoration-white" href="https://github.com/saadkamal/opensky" rel="noopener">Opensky</a>, the open-source desktop agent.</p>
       </section>
 
       <!-- Download -->
-      <section id="download" class="section download">
-        <p class="kicker">Get TellPC</p>
-        <h2>Two pieces, five minutes.</h2>
-        <div class="dl-grid">
-          <article class="dl">
-            <span class="dl-icon">💻</span>
-            <h3>Desktop app</h3>
-            <p>Runs on the PC you want to control. Lives quietly in the tray.</p>
-            <ul>
-              <li>Windows 10 or 11, 64-bit</li>
-              <li>A ChatGPT plan, or a local model (about 2 GB)</li>
-              <li>The PC stays on and unlocked while you're away</li>
-            </ul>
-            <a class="btn btn-primary" data-link="download" href="#">Download for Windows</a>
-            <small data-note="download">Early preview · Windows may warn that the installer is unsigned: choose More info → Run anyway</small>
-          </article>
-          <article class="dl">
-            <span class="dl-icon">📱</span>
-            <h3>Phone web app</h3>
-            <p>Nothing to install from a store. Open it, pair with the QR code, add it to your home screen.</p>
-            <ul>
-              <li>Android or iPhone</li>
-              <li>Chrome, Safari or Samsung Internet</li>
-              <li>Mobile data or any Wi-Fi</li>
-            </ul>
-            <a class="btn btn-ghost" data-link="webapp" href="#">Open the phone app</a>
-            <small>Tip: pair from the QR code on your PC; it opens this for you.</small>
-          </article>
+      <section id="download" class="mx-auto max-w-6xl scroll-mt-24 px-6 pt-32">
+        <div class="reveal relative overflow-hidden rounded-[2rem] p-8 ring-1 ring-white/10 md:p-14">
+          <div aria-hidden="true" class="absolute inset-0 -z-10 bg-[radial-gradient(800px_400px_at_80%_0%,rgb(124_108_255/0.35),transparent),linear-gradient(180deg,#121225,#0b0b16)]"></div>
+          <p class="kicker">Get TellPC</p>
+          <h2 class="section-title mt-3">Two pieces. Five minutes.</h2>
+          <div class="mt-10 grid gap-5 md:grid-cols-2">
+            <div class="rounded-3xl bg-white/[0.04] p-7 ring-1 ring-line">
+              <div class="text-3xl">💻</div>
+              <h3 class="mt-3 text-xl font-semibold">Desktop app</h3>
+              <p class="mt-1 text-mist">For the PC you want to control. Lives quietly in the tray.</p>
+              <ul class="mt-4 space-y-1.5 text-sm text-mist"><li>✓ Windows 10 or 11, 64-bit</li><li>✓ A ChatGPT plan, or a local model</li><li>✓ PC stays on and unlocked while you're away</li></ul>
+              <a data-link="download" href="#" class="btn-primary mt-6">Download for Windows</a>
+              <p class="mt-3 text-xs text-mist">Early preview. Windows may warn that it's unsigned: choose <span class="text-white">More info → Run anyway</span>.</p>
+            </div>
+            <div class="rounded-3xl bg-white/[0.04] p-7 ring-1 ring-line">
+              <div class="text-3xl">📱</div>
+              <h3 class="mt-3 text-xl font-semibold">Phone web app</h3>
+              <p class="mt-1 text-mist">Nothing to install from a store. Pair with the QR code and add it to your home screen.</p>
+              <ul class="mt-4 space-y-1.5 text-sm text-mist"><li>✓ Android or iPhone</li><li>✓ Chrome, Safari or Samsung Internet</li><li>✓ Mobile data or any Wi-Fi</li></ul>
+              <a data-link="webapp" href="#" class="btn-ghost mt-6">Open the phone app</a>
+              <p class="mt-3 text-xs text-mist">Tip: scanning the QR code on your PC opens it for you.</p>
+            </div>
+          </div>
         </div>
       </section>
 
       <!-- FAQ -->
-      <section id="faq" class="section faq">
-        <p class="kicker">FAQ</p>
-        <h2>Good questions.</h2>
-        <details>
-          <summary>Does my phone run the AI?</summary>
-          <p>No. The phone only sends your request and shows what comes back. The AI runs on your PC (local) or through your ChatGPT account (cloud), called from your PC.</p>
-        </details>
-        <details>
-          <summary>What can it see?</summary>
-          <p>To work, the agent looks at your PC's screen. With ChatGPT, screenshots go from your PC to OpenAI as part of each task. With a local model, they never leave your computer. They never pass through the relay. Close anything private before you send a task.</p>
-        </details>
-        <details>
-          <summary>What if my PC is asleep or locked?</summary>
-          <p>The agent can't click on a lock screen or wake a sleeping PC. Your phone shows “PC is offline” until it's back. Keep the PC on and unlocked while you're away, ideally plugged in.</p>
-        </details>
-        <details>
-          <summary>Is it free?</summary>
-          <p>Yes, and open source. If you use ChatGPT, tasks count toward your existing plan. A local model costs nothing after the download.</p>
-        </details>
-        <details>
-          <summary>How is this different from remote desktop?</summary>
-          <p>Remote desktop streams your screen to your phone so you can drive it yourself. TellPC takes a sentence and does the driving for you, then shows you the result. (A live screen view is on the roadmap too.)</p>
-        </details>
-        <details>
-          <summary>Who makes it?</summary>
-          <p>TellPC is an independent open-source project built on <a href="https://github.com/saadkamal/opensky" rel="noopener">Opensky</a> by Saad Kamal and contributors. It isn't affiliated with Opensky, OpenAI or any other company.</p>
-        </details>
+      <section id="faq" class="mx-auto max-w-3xl scroll-mt-24 px-6 pt-32">
+        <p class="reveal kicker">FAQ</p>
+        <h2 class="reveal section-title mt-3">Good questions.</h2>
+        <div class="mt-10 divide-y divide-line border-y border-line">
+          <details class="reveal group py-5"><summary class="flex cursor-pointer list-none items-center justify-between text-lg font-medium">Does my phone run the AI?<span class="text-mist transition group-open:rotate-45">+</span></summary><p class="mt-3 text-mist">No. The phone only sends your request and shows what comes back. The AI runs on your PC, or through your ChatGPT account from your PC.</p></details>
+          <details class="reveal group py-5"><summary class="flex cursor-pointer list-none items-center justify-between text-lg font-medium">What can it see?<span class="text-mist transition group-open:rotate-45">+</span></summary><p class="mt-3 text-mist">The agent looks at your PC's screen to work. With ChatGPT, screenshots go from your PC to OpenAI; with a local model they never leave your computer. They never pass through the relay. Close anything private before you send a task.</p></details>
+          <details class="reveal group py-5"><summary class="flex cursor-pointer list-none items-center justify-between text-lg font-medium">What if my PC is asleep or locked?<span class="text-mist transition group-open:rotate-45">+</span></summary><p class="mt-3 text-mist">It can't click on a lock screen or wake a sleeping PC. Your phone shows “PC is offline” until it's back. Keep it on, unlocked and plugged in while you're away.</p></details>
+          <details class="reveal group py-5"><summary class="flex cursor-pointer list-none items-center justify-between text-lg font-medium">Is it free?<span class="text-mist transition group-open:rotate-45">+</span></summary><p class="mt-3 text-mist">Yes, and open source. With ChatGPT, tasks count toward the plan you already have. A local model costs nothing.</p></details>
+          <details class="reveal group py-5"><summary class="flex cursor-pointer list-none items-center justify-between text-lg font-medium">How is this different from remote desktop?<span class="text-mist transition group-open:rotate-45">+</span></summary><p class="mt-3 text-mist">Remote desktop streams your screen so you drive it yourself. TellPC takes a sentence, does the driving for you, and shows you the result.</p></details>
+          <details class="reveal group py-5"><summary class="flex cursor-pointer list-none items-center justify-between text-lg font-medium">Who makes it?<span class="text-mist transition group-open:rotate-45">+</span></summary><p class="mt-3 text-mist">TellPC is an independent open-source project built on <a class="text-white underline decoration-white/30 underline-offset-4" href="https://github.com/saadkamal/opensky" rel="noopener">Opensky</a> by Saad Kamal and contributors. It isn't affiliated with Opensky, OpenAI or any other company.</p></details>
+        </div>
       </section>
 
       <!-- Final CTA -->
-      <section class="final">
-        <img src="assets/icon.svg" width="88" height="88" alt="" />
-        <h2>Just tell your PC.</h2>
-        <p>Say what you need from wherever you are. It does the work, and asks before anything important.</p>
-        <div class="cta center">
-          <a class="btn btn-primary" data-link="download" href="#download">Download for Windows</a>
-          <a class="btn btn-ghost" data-link="github" href="#">Star on GitHub</a>
+      <section class="mx-auto max-w-6xl px-6 py-32 text-center">
+        <img src="assets/icon.svg" width="76" height="76" alt="" class="reveal mx-auto rounded-2xl shadow-[0_20px_60px_-15px_rgb(124_108_255/0.9)]" />
+        <h2 class="reveal section-title mt-8">Just tell your PC.</h2>
+        <p class="reveal mx-auto mt-4 max-w-lg text-lg text-mist">Say what you need from wherever you are. It does the work, and asks before anything important.</p>
+        <div class="reveal mt-9 flex flex-wrap justify-center gap-3">
+          <a data-link="download" href="#download" class="btn-primary">Download for Windows</a>
+          <a data-link="github" href="#" class="btn-ghost">Star on GitHub</a>
         </div>
       </section>
     </main>
 
-    <footer class="footer">
-      <div class="brand small">
-        <img src="assets/icon.svg" width="22" height="22" alt="" />
-        <span>Tell<b>PC</b></span>
+    <footer class="relative z-10 border-t border-line">
+      <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-6 py-8 text-sm text-mist">
+        <div class="flex items-center gap-2 font-semibold text-white"><img src="assets/icon.svg" width="20" height="20" alt="" class="rounded" /><span>Tell<span class="text-violet">PC</span></span></div>
+        <p>MIT licensed · Built on <a class="hover:text-white" href="https://github.com/saadkamal/opensky" rel="noopener">Opensky</a> · © <span id="year"></span> TellPC contributors</p>
       </div>
-      <p>MIT licensed · Built on <a href="https://github.com/saadkamal/opensky" rel="noopener">Opensky</a> · © <span id="year"></span> TellPC contributors</p>
     </footer>
   </body>
 </html>
