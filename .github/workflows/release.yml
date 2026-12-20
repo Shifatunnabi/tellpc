@@ -29,6 +29,13 @@ jobs:
       - name: Check the tag matches package.json
         shell: bash
         run: test "v$(node -p "require('./package.json').version")" = "$GITHUB_REF_NAME"
+      # Create the release first. Otherwise electron-builder's parallel uploads
+      # can each create one, leaving two releases with the files split up.
+      - name: Create the release
+        shell: bash
+        run: gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --title "TellPC ${GITHUB_REF_NAME#v}" --notes "Windows 10/11. The installer isn't signed yet: if Windows warns, choose More info, then Run anyway."
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: Build and publish
         run: npm run release
         env:
