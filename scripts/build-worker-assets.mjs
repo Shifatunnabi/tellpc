@@ -16,4 +16,17 @@ fs.rmSync(out, { recursive: true, force: true });
 fs.cpSync(path.join(root, "site"), out, { recursive: true });
 fs.cpSync(path.join(root, "web"), path.join(out, "app"), { recursive: true });
 fs.cpSync(path.join(root, "shared"), path.join(out, "shared"), { recursive: true });
+// Security headers for the static files, applied by Cloudflare without
+// running the Worker. Same policy as SECURITY_HEADERS in cloudflare/worker.mjs.
+fs.writeFileSync(
+  path.join(out, "_headers"),
+  `/*
+  Content-Security-Policy: default-src 'self'; img-src 'self' data:; connect-src 'self' ws: wss:; style-src 'self'; script-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+  Cross-Origin-Opener-Policy: same-origin
+  Permissions-Policy: camera=(), geolocation=(), microphone=()
+  Cache-Control: no-cache
+`,
+);
 console.log("Landing page, phone app and shared code copied to .worker-assets");

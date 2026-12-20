@@ -11,7 +11,9 @@ command = "node scripts/build-worker-assets.mjs"
 [assets]
 directory = "./.worker-assets"
 binding = "ASSETS"
-run_worker_first = true
+# Only the relay runs Worker code. Everything else is a static file: free,
+# unlimited, and outside the Workers request quota. Headers come from _headers.
+run_worker_first = ["/relay", "/health"]
 
 [[durable_objects.bindings]]
 name = "HUB"
