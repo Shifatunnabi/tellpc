@@ -12,6 +12,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const out = path.join(root, ".worker-assets");
 // Tailwind CSS, GSAP and the font are generated into site/ first.
 execFileSync(process.execPath, [path.join(root, "scripts", "build-site.mjs")], { stdio: "inherit" });
+execFileSync(process.execPath, [path.join(root, "scripts", "build-ui.mjs")], { stdio: "inherit" });
 fs.rmSync(out, { recursive: true, force: true });
 fs.cpSync(path.join(root, "site"), out, { recursive: true });
 fs.cpSync(path.join(root, "web"), path.join(out, "app"), { recursive: true });

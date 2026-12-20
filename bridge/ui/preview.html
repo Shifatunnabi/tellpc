@@ -1,0 +1,18 @@
+<!doctype html>
+<!-- Development only: the TellPC window in a browser, with sample data.
+     Serve the repository root (python -m http.server) and open
+     /bridge/ui/preview.html. ?setup shows the first-run setup. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <link rel="stylesheet" href="app.css" />
+    <title>TellPC preview</title>
+  </head>
+  <body class="overflow-hidden select-none">
+    <div class="titlebar fixed inset-x-0 top-0 z-50 flex h-10 items-center gap-2 px-4 text-xs text-mist"><span>TellPC (preview)</span></div>
+    <div id="root" class="h-full pt-10"></div>
+    <div id="toasts" class="pointer-events-none fixed bottom-5 right-5 z-50 flex flex-col gap-2"></div>
+    <script src="preview-stub.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>

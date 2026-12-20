@@ -24,6 +24,8 @@ files:
   - "!bridge/node_modules/@electron-internal/**"
   - "!bridge/node_modules/@types/**"
   - "!bridge/package-lock.json"
+  - "!bridge/ui/src/**"
+  - "!bridge/ui/preview*"
   # Opensky: only what the headless session needs, plus its license.
   - vendor/opensky/package.json
   - vendor/opensky/LICENSE
@@ -41,3 +43,8 @@ nsis:
   createDesktopShortcut: true
   shortcutName: TellPC
   runAfterFinish: true
+publish:
+  provider: github
+  owner: Shifatunnabi
+  repo: tellpc
+  releaseType: release

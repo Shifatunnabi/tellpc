@@ -52,6 +52,7 @@ export const capture = () => load("app/headless/capture.js");
 export const runner = () => load("app/headless/runner.js");
 export const open = () => load("app/headless/open.js");
 export const cost = () => load("app/controls/cost.js");
+export const codex = () => load("app/codex.js");
 export const connector = () => load("app/connector.js");
 // From the app's own dependencies, so the installer bundles it.
 export const koffi = () => require("koffi");

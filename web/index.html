@@ -3,97 +3,17 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#0f1420" />
+    <meta name="theme-color" content="#07070d" />
     <meta name="referrer" content="no-referrer" />
     <title>TellPC</title>
     <link rel="manifest" href="/app/manifest.webmanifest" />
     <link rel="icon" href="/app/icon-192.png" />
     <link rel="apple-touch-icon" href="/app/icon-192.png" />
-    <link rel="stylesheet" href="/app/style.css" />
+    <link rel="stylesheet" href="/app/app.css" />
     <script type="module" src="/app/app.mjs"></script>
   </head>
-  <body>
-    <!-- Only one tab or window can be connected at a time. -->
-    <div id="elsewhere" class="elsewhere" role="alert" hidden>
-      <span>TellPC is open in another tab or window.</span>
-      <button id="use-here" class="primary" type="button">Use here</button>
-    </div>
-
-    <!-- Shown while starting, and when the browser can't run the app. -->
-    <section id="view-message" class="view center">
-      <img src="/app/icon-192.png" width="72" height="72" alt="" />
-      <h1>TellPC</h1>
-      <p id="message-text">Starting…</p>
-    </section>
-
-    <!-- Not paired yet. -->
-    <section id="view-setup" class="view center" hidden>
-      <img src="/app/icon-192.png" width="72" height="72" alt="" />
-      <h1>Control your PC from here</h1>
-      <ol class="steps">
-        <li>On your PC, open <strong>TellPC</strong> in the tray.</li>
-        <li>Choose <strong>Pair a phone…</strong></li>
-        <li>Scan the QR code with this phone's camera and open the link.</li>
-      </ol>
-    </section>
-
-    <!-- Opened from a PC's pairing QR code. -->
-    <section id="view-pair" class="view center" hidden>
-      <img src="/app/icon-192.png" width="72" height="72" alt="" />
-      <h1>Pair with your PC</h1>
-      <p>Give this phone a name. Your PC shows it when it asks you to confirm.</p>
-      <label class="field">
-        <span>Phone name</span>
-        <input id="pair-name" maxlength="40" autocomplete="off" value="My phone" />
-      </label>
-      <button id="pair-go" class="primary wide" type="button">Pair</button>
-      <p id="pair-status" class="muted" role="status"></p>
-    </section>
-
-    <!-- Paired: the remote control. -->
-    <section id="view-main" class="view main" hidden>
-      <header class="bar">
-        <span id="pc-dot" class="dot" aria-hidden="true"></span>
-        <div class="who">
-          <strong id="pc-name">Your PC</strong>
-          <span id="pc-state" class="muted">Connecting…</span>
-        </div>
-        <button id="menu" class="ghost" type="button" aria-label="Settings">⋯</button>
-      </header>
-
-      <div class="shot">
-        <img id="shot" alt="Your PC's screen" hidden />
-        <button id="shot-refresh" class="ghost shot-empty" type="button">Show my PC's screen</button>
-        <span id="shot-time" class="shot-time" hidden></span>
-      </div>
-
-      <ol id="feed" class="feed" aria-live="polite"></ol>
-
-      <div id="approval" class="approval" hidden role="alertdialog" aria-labelledby="approval-title">
-        <strong id="approval-title">Allow this on your PC?</strong>
-        <p id="approval-reason" class="reason" hidden></p>
-        <ul id="approval-steps"></ul>
-        <p id="approval-window" class="window" hidden></p>
-        <div class="row">
-          <button id="deny" class="secondary" type="button">Deny</button>
-          <button id="allow" class="primary" type="button">Allow</button>
-        </div>
-      </div>
-
-      <footer class="composer">
-        <button id="stop" class="danger wide" type="button" hidden>Stop</button>
-        <form id="ask" class="row">
-          <input id="text" placeholder="Tell your PC what to do…" autocomplete="off" maxlength="2000" enterkeyhint="send" />
-          <button class="primary" type="submit">Send</button>
-        </form>
-      </footer>
-
-      <dialog id="settings">
-        <h2>Settings</h2>
-        <p class="muted">Paired with <strong id="settings-pc"></strong>.</p>
-        <button id="unpair" class="danger wide" type="button">Unpair this phone</button>
-        <button id="settings-close" class="secondary wide" type="button">Close</button>
-      </dialog>
-    </section>
+  <body class="min-h-full overscroll-none">
+    <div id="root" class="mx-auto flex min-h-[100dvh] max-w-xl flex-col"></div>
+    <div id="toasts" class="pointer-events-none fixed inset-x-0 top-3 z-50 flex flex-col items-center gap-2 px-4"></div>
   </body>
 </html>

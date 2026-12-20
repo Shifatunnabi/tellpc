@@ -1,0 +1,39 @@
+@import "tailwindcss";
+@import "../../../ui/theme.css";
+@source "../index.html";
+@source "../app.js";
+
+.titlebar {
+  -webkit-app-region: drag;
+}
+.titlebar * {
+  -webkit-app-region: no-drag;
+}
+.switch {
+  @apply relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full bg-white/10 ring-1 ring-white/10 transition;
+}
+.switch::after {
+  content: "";
+  @apply absolute left-0.5 h-5 w-5 rounded-full bg-white shadow transition;
+}
+.switch[aria-checked="true"] {
+  @apply bg-gradient-to-br from-violet to-indigo;
+}
+.switch[aria-checked="true"]::after {
+  transform: translateX(20px);
+}
+.switch:disabled {
+  @apply cursor-not-allowed opacity-40;
+}
+.nav-item {
+  @apply flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-mist transition hover:bg-white/5 hover:text-white;
+}
+.nav-item[aria-current="page"] {
+  @apply bg-white/[0.07] text-white ring-1 ring-white/10;
+}
+.choice {
+  @apply card flex w-full cursor-pointer flex-col items-start gap-1 p-4 text-left transition hover:bg-white/[0.06];
+}
+.choice[aria-pressed="true"] {
+  @apply ring-2 ring-violet bg-violet/10;
+}

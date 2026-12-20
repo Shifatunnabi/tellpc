@@ -2,6 +2,6 @@
 const { contextBridge, ipcRenderer } = require("electron");
 
 contextBridge.exposeInMainWorld("tellpc", {
-  stop: () => ipcRenderer.send("tellpc:stop"),
+  stop: () => ipcRenderer.send("tellpc:banner-stop"),
   onText: (callback) => ipcRenderer.on("tellpc:text", (_event, text) => callback(String(text))),
 });

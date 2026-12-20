@@ -1,15 +1,12 @@
 // One Opensky session, driven by requests from the phone.
 import { spawn } from "node:child_process";
 import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
 import * as opensky from "./opensky.mjs";
 import * as win from "./windows.mjs";
 
-export const PROVIDERS = {
-  chatgpt: { label: "ChatGPT (your plan)", model: "" },
-  ollama: { label: "Ollama on this PC (qwen3-vl:2b-instruct)", model: "qwen3-vl:2b-instruct" },
-};
+// Models used when none is chosen.
+const DEFAULT_MODEL = { ollama: "qwen3-vl:2b-instruct" };
 
 // When the phone is asked, in the same words as Opensky's "Ask before" setting.
 export const APPROVALS = {
@@ -50,7 +47,10 @@ function launchDetached(file) {
   });
 }
 
-export function createAgent({ screen, provider = "chatgpt", model, approvals = () => "matters" }) {
+// ai: { provider, model, customUrl, customKey, prepare } where prepare()
+// points Opensky at the right ChatGPT connector.
+export function createAgent({ screen, ai, approvals = () => "matters" }) {
+  const { provider = "chatgpt", model, customUrl, customKey, prepare } = ai;
   const { cost } = opensky.cost();
   // "Only when it matters": a step is reviewed (asked about on the phone, and
   // checked against exact pictures of its target) only when Opensky's own
@@ -65,15 +65,14 @@ export function createAgent({ screen, provider = "chatgpt", model, approvals = (
   const { describe } = opensky.approve();
   const { createRunner } = opensky.runner();
   const { createOpen } = opensky.open();
-  if (provider === "chatgpt") {
-    // Reuse the sign-in and connector of the installed Opensky app.
-    const appData = process.env.APPDATA || path.join(os.homedir(), "AppData", "Roaming");
-    opensky.connector().useConnectorFolder(path.join(appData, "Opensky", "connector"));
-  }
-  const chosen = selectProvider(
-    { provider, model: model || PROVIDERS[provider]?.model || undefined },
-    process.env,
-  );
+  if (provider === "chatgpt") prepare();
+  // The custom server's address and key go only to Opensky's client here,
+  // never into the environment of any child process.
+  const env =
+    provider === "custom"
+      ? { OPENSKY_CUSTOM_BASE_URL: customUrl, OPENSKY_CUSTOM_API_KEY: customKey || "" }
+      : {};
+  const chosen = selectProvider({ provider, model: model || DEFAULT_MODEL[provider] || undefined }, env);
 
   // Set per request, so events and approvals reach the phone that asked.
   let hooks = null;

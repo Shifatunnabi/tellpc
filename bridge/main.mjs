@@ -1,7 +1,8 @@
-// TellPC bridge: a tray app on the PC. It connects out to the relay, pairs
-// with phones, and runs their requests through Opensky. Clicks and typing
-// wait for Allow on the phone that asked. Nothing runs while remote control
-// is off, and anyone at the PC can stop a request from the banner or the tray.
+// TellPC on the PC: a window for setup and management, a tray icon, and the
+// bridge that connects out to the relay, pairs phones and runs their
+// requests through Opensky. Clicks and typing that matter wait for Allow on
+// the phone that asked. Nothing runs while remote control is off, and anyone
+// at the PC can stop a request from the banner, the window or the tray.
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -17,6 +18,7 @@ import {
   Tray,
 } from "electron";
 import QRCode from "qrcode";
+import electronUpdater from "electron-updater";
 import {
   Channel,
   fromB64,
@@ -30,9 +32,8 @@ import {
   unseal,
 } from "../shared/crypto.mjs";
 import { RelayClient } from "../shared/relay-client.mjs";
-import { APPROVALS, createAgent, PROVIDERS } from "./agent.mjs";
-
-const approvalMode = () => (Object.hasOwn(APPROVALS, settings.approvals) ? settings.approvals : "matters");
+import { APPROVALS, createAgent } from "./agent.mjs";
+import { AI, createAI } from "./ai.mjs";
 import { createScreen } from "./screen.mjs";
 import { createStore, migrateFrom } from "./store.mjs";
 import * as win from "./windows.mjs";
@@ -41,23 +42,257 @@ import * as opensky from "./opensky.mjs";
 const here = path.dirname(fileURLToPath(import.meta.url));
 const APPROVAL_TIMEOUT = 2 * 60 * 1000;
 const PAIRING_TIMEOUT = 10 * 60 * 1000;
+const PAIR_ANSWER_TIMEOUT = 2 * 60 * 1000;
 const MAX_COMMAND = 2000;
+const HIDDEN = process.argv.includes("--hidden"); // started at Windows sign-in
+const LINKS = {
+  github: "https://github.com/Shifatunnabi/tellpc",
+  ollama: "https://ollama.com/download",
+  opensky: "https://github.com/saadkamal/opensky",
+};
 
 if (!app.requestSingleInstanceLock()) app.quit();
 app.setAppUserModelId("dev.tellpc.bridge");
 app.setName("TellPC");
 
-let store, settings, identity, myId, myAgree, relay, tray, screen;
+let store, settings, identity, myId, myAgree, relay, tray, screen, ai, lock;
 let phones = [];
 const channels = new Map(); // phone ID -> Channel
 let agent = null;
-let job = null; // { id, phone, text }
+let job = null; // { id, phone, text, status }
 const approvals = new Map(); // approval ID -> { phone, finish }
-let pairing = null; // { secret, expires, window, busy }
+let pairing = null; // { secret, expires, qr, link, busy, request, timer }
 let relayState = "offline";
 let banner = null;
 let bannerText = "";
-let pairedOnce = false;
+let mainWindow = null;
+let chatgpt = { installed: false, signedIn: false };
+let download = null; // { progress } while the ChatGPT connector downloads
+let update = { status: "idle" }; // idle | available | downloading | ready | error
+
+// ---------- state for the window ----------
+
+const phoneName = (id) => phones.find((p) => p.id === id)?.name || "phone";
+const aiLabel = () => AI[settings.provider]?.label || settings.provider;
+
+function snapshot() {
+  return {
+    version: app.getVersion(),
+    opensky: lock?.version,
+    pc: os.hostname(),
+    relay: relayState,
+    relayUrl: settings.publicUrl,
+    enabled: settings.enabled,
+    approvals: settings.approvals,
+    approvalModes: APPROVALS,
+    setupDone: settings.setupDone,
+    autoUpdate: settings.autoUpdate,
+    startAtLogin: loginEnabled(),
+    canStartAtLogin: app.isPackaged,
+    ai: {
+      provider: settings.provider,
+      model: settings.model,
+      customUrl: settings.customUrl,
+      label: aiLabel(),
+      choices: AI,
+      chatgpt,
+      download,
+    },
+    job: job && { text: job.text, phone: phoneName(job.phone), status: job.status || "" },
+    phones: phones.map(({ id, name, added, lastSeen }) => ({ id, name, added, lastSeen })),
+    pairing: pairing && {
+      qr: pairing.qr,
+      link: pairing.link,
+      expires: pairing.expires,
+      request: pairing.request && { name: pairing.request.name, id: pairing.request.id.slice(0, 8) },
+    },
+    update,
+  };
+}
+
+let notifyQueued = false;
+function notify() {
+  refreshTray();
+  if (notifyQueued) return;
+  notifyQueued = true;
+  queueMicrotask(() => {
+    notifyQueued = false;
+    if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send("tellpc:state", snapshot());
+  });
+}
+
+// ---------- the window ----------
+
+function openWindow(view) {
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    if (mainWindow.isMinimized()) mainWindow.restore();
+    mainWindow.show();
+    mainWindow.focus();
+    if (view) mainWindow.webContents.send("tellpc:view", view);
+    return;
+  }
+  mainWindow = new BrowserWindow({
+    width: 1040,
+    height: 700,
+    minWidth: 860,
+    minHeight: 600,
+    show: false,
+    title: "TellPC",
+    backgroundColor: "#07070d",
+    icon: path.join(here, "assets", "tray.png"),
+    titleBarStyle: "hidden",
+    titleBarOverlay: { color: "#07070d", symbolColor: "#a1a0b8", height: 40 },
+    webPreferences: {
+      preload: path.join(here, "ui", "preload.cjs"),
+      sandbox: true,
+      contextIsolation: true,
+      nodeIntegration: false,
+    },
+  });
+  mainWindow.removeMenu();
+  // Links never open inside the app.
+  mainWindow.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+  mainWindow.webContents.on("will-navigate", (e) => e.preventDefault());
+  mainWindow.loadFile(path.join(here, "ui", "index.html"));
+  mainWindow.once("ready-to-show", () => {
+    mainWindow.show();
+    if (view) mainWindow.webContents.send("tellpc:view", view);
+  });
+  mainWindow.on("closed", () => (mainWindow = null));
+}
+
+const str = (v, max = 300) => (typeof v === "string" ? v.slice(0, max) : "");
+
+function handleIpc() {
+  const handle = (name, fn) => ipcMain.handle("tellpc:" + name, (_e, ...args) => fn(...args));
+  handle("state", () => snapshot());
+  handle("links", () => LINKS);
+  handle("open", (which) => LINKS[which] && shell.openExternal(LINKS[which]));
+  handle("finishSetup", () => {
+    settings.setupDone = true;
+    store.saveSettings(settings);
+    notify();
+  });
+
+  // AI
+  handle("chooseAI", async (choice = {}) => {
+    if (job) throw Error("Wait until the current request finishes.");
+    const provider = Object.hasOwn(AI, choice.provider) ? choice.provider : null;
+    if (!provider) throw Error("Unknown AI.");
+    settings.provider = provider;
+    settings.model = str(choice.model, 120);
+    if (provider === "custom") {
+      const url = new URL(str(choice.customUrl, 300));
+      if (!/^https?:$/.test(url.protocol)) throw Error("Use an http or https address.");
+      settings.customUrl = url.href.replace(/\/+$/, "");
+      if (typeof choice.customKey === "string") await store.saveSecret(choice.customKey.slice(0, 500));
+    }
+    store.saveSettings(settings);
+    store.log({ event: "ai", provider, model: settings.model });
+    agent?.close();
+    agent = null;
+    notify();
+  });
+  handle("testAI", async () => ai.test(settings, await store.secret()));
+  handle("ollamaModels", async () => ai.ollamaModels());
+  handle("customModels", async (url, key) => ai.customModels(str(url), typeof key === "string" ? key : await store.secret()));
+  handle("installChatGPT", async () => {
+    if (download) return;
+    download = { progress: 0 };
+    notify();
+    try {
+      await ai.installChatGPT((progress) => {
+        download = { progress };
+        notify();
+      });
+    } finally {
+      download = null;
+      await refreshChatGPT();
+    }
+  });
+  handle("signInChatGPT", async () => {
+    await ai.signInChatGPT();
+    await refreshChatGPT();
+  });
+  handle("refreshChatGPT", () => refreshChatGPT());
+
+  // Pairing and devices
+  handle("startPairing", () => startPairing());
+  handle("cancelPairing", () => endPairing());
+  handle("decidePairing", (allow) => pairing?.request?.decide(allow === true));
+  handle("removePhone", (id) => removePhone(str(id, 40)));
+  handle("renamePhone", (id, name) => {
+    const phone = phones.find((p) => p.id === id);
+    const clean = str(name, 40).replace(/[\u0000-\u001f]/g, "").trim();
+    if (!phone || !clean) return;
+    phone.name = clean;
+    store.savePhones(phones);
+    notify();
+  });
+
+  // Everything else
+  handle("stop", () => stopJob("Stopped at the PC."));
+  handle("activity", () => store.readLog(200));
+  handle("setSetting", (key, value) => {
+    if (key === "enabled" && typeof value === "boolean") {
+      settings.enabled = value;
+      if (!value) stopJob("Remote control was turned off at the PC.");
+      store.log({ event: value ? "enabled" : "disabled" });
+    } else if (key === "approvals" && Object.hasOwn(APPROVALS, value)) {
+      settings.approvals = value;
+      store.log({ event: "approvals", mode: value });
+    } else if (key === "autoUpdate" && typeof value === "boolean") {
+      settings.autoUpdate = value;
+      if (value) checkForUpdates();
+    } else if (key === "startAtLogin" && typeof value === "boolean") {
+      setLogin(value);
+    } else throw Error("Unknown setting.");
+    store.saveSettings(settings);
+    notify();
+  });
+  handle("openLogFolder", () => shell.openPath(store.dir));
+  handle("installUpdate", () => update.status === "ready" && electronUpdater.autoUpdater.quitAndInstall());
+
+  ipcMain.on("tellpc:banner-stop", () => stopJob("Stopped at the PC."));
+}
+
+async function refreshChatGPT() {
+  chatgpt = await ai.chatgptStatus();
+  notify();
+}
+
+// ---------- start at login and updates ----------
+
+const loginItem = () => ({ path: process.execPath, args: ["--hidden"] });
+function loginEnabled() {
+  return app.isPackaged && app.getLoginItemSettings(loginItem()).openAtLogin;
+}
+function setLogin(enabled) {
+  if (!app.isPackaged) throw Error("Start with Windows works in the installed app.");
+  app.setLoginItemSettings({ openAtLogin: enabled, ...loginItem() });
+}
+
+function checkForUpdates() {
+  if (!app.isPackaged || !settings.autoUpdate) return;
+  electronUpdater.autoUpdater.checkForUpdates().catch(() => {});
+}
+function setupUpdates() {
+  if (!app.isPackaged) return;
+  const { autoUpdater } = electronUpdater;
+  autoUpdater.autoDownload = true;
+  autoUpdater.autoInstallOnAppQuit = true;
+  const set = (status, extra = {}) => {
+    update = { status, ...extra };
+    notify();
+  };
+  autoUpdater.on("update-available", (i) => set("downloading", { version: i.version }));
+  autoUpdater.on("download-progress", (p) => set("downloading", { version: update.version, progress: p.percent / 100 }));
+  autoUpdater.on("update-downloaded", (i) => set("ready", { version: i.version }));
+  autoUpdater.on("update-not-available", () => set("idle"));
+  autoUpdater.on("error", () => set("idle"));
+  checkForUpdates();
+  setInterval(checkForUpdates, 6 * 60 * 60 * 1000).unref();
+}
 
 // ---------- messaging ----------
 
@@ -78,7 +313,15 @@ async function sendTo(phoneId, message) {
   relay.send(phoneId, { kind: "msg", x });
 }
 
-const phoneName = (id) => phones.find((p) => p.id === id)?.name || "phone";
+let seenTimer = null;
+function seen(phoneId) {
+  const phone = phones.find((p) => p.id === phoneId);
+  if (!phone) return;
+  phone.lastSeen = new Date().toISOString();
+  clearTimeout(seenTimer);
+  seenTimer = setTimeout(() => store.savePhones(phones), 5000);
+  notify();
+}
 
 async function onRelayMessage(from, body) {
   if (!body || typeof body !== "object") return;
@@ -92,6 +335,7 @@ async function onRelayMessage(from, body) {
   } catch {
     return; // forged, replayed or stale
   }
+  seen(from);
   handlePhone(from, message).catch((e) => console.error("bridge:", e));
 }
 
@@ -119,9 +363,10 @@ function sendStatus(phone) {
   return sendTo(phone, {
     t: "status",
     pc: os.hostname(),
+    version: app.getVersion(),
     enabled: settings.enabled,
     busy: !!job,
-    ai: PROVIDERS[settings.provider]?.label || settings.provider,
+    ai: aiLabel() + (settings.model ? ` · ${settings.model}` : ""),
   });
 }
 
@@ -140,13 +385,12 @@ async function runCommand(phone, m) {
   const text = typeof m.text === "string" ? m.text.trim().slice(0, MAX_COMMAND) : "";
   const id = typeof m.id === "string" ? m.id.slice(0, 32) : randomToken(6);
   if (!text) return;
-  if (!settings.enabled)
-    return sendTo(phone, { t: "rejected", id, reason: "Remote control is off on the PC." });
+  if (!settings.enabled) return sendTo(phone, { t: "rejected", id, reason: "Remote control is off on the PC." });
   if (job) return sendTo(phone, { t: "rejected", id, reason: "The PC is busy with another request." });
 
-  job = { id, phone, text };
+  job = { id, phone, text, status: "Starting…" };
   store.log({ phone: phoneName(phone), event: "request", text });
-  refreshTray();
+  notify();
   showBanner(`Working on a request from ${phoneName(phone)}…`);
   await sendTo(phone, { t: "job", id, state: "started", text });
 
@@ -154,29 +398,40 @@ async function runCommand(phone, m) {
   try {
     agent ??= createAgent({
       screen,
-      provider: settings.provider,
-      model: settings.model,
+      ai: {
+        provider: settings.provider,
+        model: settings.model,
+        customUrl: settings.customUrl,
+        customKey: settings.provider === "custom" ? await store.secret() : "",
+        prepare: () => ai.prepareChatGPT(),
+      },
       approvals: approvalMode,
     });
     result = await agent.run(text, {
       event: (event) => {
-        if (event.type === "status") showBanner(event.text);
+        if (event.type === "status") {
+          showBanner(event.text);
+          job.status = event.text;
+          notify();
+        }
         sendTo(phone, { t: "event", id, event }).catch(() => {});
       },
       approve: (steps, signal, reasons) => askPhone(phone, id, steps, signal, reasons),
     });
   } catch (e) {
+    agent = null; // a failed setup shouldn't stick
     result = { ok: false, message: e.message };
     sendTo(phone, { t: "event", id, event: { type: "error", message: e.message } }).catch(() => {});
   }
   store.log({ phone: phoneName(phone), event: "result", ok: result.ok, text: result.text ?? result.message });
   job = null;
   hideBanner();
-  refreshTray();
+  notify();
   await sendTo(phone, { t: "job", id, state: "finished", ok: result.ok });
   await sendScreenshot(phone);
 }
 
+const approvalMode = () => (Object.hasOwn(APPROVALS, settings.approvals) ? settings.approvals : "matters");
 const POINTER = /click|scroll|move/;
 const KEYBOARD = new Set(["type", "press"]);
 
@@ -208,10 +463,7 @@ async function askPhone(phone, jobId, steps, signal, reasons = []) {
   const { items, window, lines } = await describeBatch(steps, signal);
   store.log({ phone: phoneName(phone), event: "approval", steps: lines, window });
   return new Promise((resolve, reject) => {
-    const timer = setTimeout(
-      () => finish(Error("No answer from the phone in 2 minutes. Nothing was sent.")),
-      APPROVAL_TIMEOUT,
-    );
+    const timer = setTimeout(() => finish(Error("No answer from the phone in 2 minutes. Nothing was sent.")), APPROVAL_TIMEOUT);
     const onAbort = () => finish(Error("Cancelled"));
     signal?.addEventListener("abort", onAbort, { once: true });
     function finish(error) {
@@ -242,95 +494,84 @@ function stopJob(reason) {
 // ---------- pairing ----------
 
 async function startPairing() {
-  if (pairing) return pairing.window?.focus();
+  if (relayState !== "online") throw Error("TellPC isn't connected yet. Check your internet connection.");
+  if (pairing) return;
   const secret = randomToken(18);
   const link = pairLink(settings.publicUrl.replace(/\/+$/, "") + "/app", { id: myId, agree: toB64(myAgree), secret });
-  const qr = await QRCode.toDataURL(link, { margin: 1, width: 320, errorCorrectionLevel: "M" });
-  const window = new BrowserWindow({
-    width: 440,
-    height: 600,
-    title: "Pair a phone",
-    resizable: false,
-    autoHideMenuBar: true,
-    webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false },
+  const qr = await QRCode.toDataURL(link, {
+    margin: 1,
+    width: 560,
+    errorCorrectionLevel: "M",
+    color: { dark: "#07070dff", light: "#ffffffff" },
   });
-  pairing = { secret, expires: Date.now() + PAIRING_TIMEOUT, window, busy: false };
+  pairing = { secret, expires: Date.now() + PAIRING_TIMEOUT, qr, link, busy: false, request: null };
+  pairing.timer = setTimeout(endPairing, PAIRING_TIMEOUT);
   // Development only: `npm run bridge -- --pair` prints the link for a desktop browser.
   if (process.argv.includes("--pair")) console.log("Pairing link: " + link);
-  const timer = setTimeout(() => window.close(), PAIRING_TIMEOUT);
-  window.on("closed", () => {
-    clearTimeout(timer);
-    pairing = null;
-  });
-  window.loadURL("data:text/html;charset=utf-8," + encodeURIComponent(pairPage(qr, link)));
+  notify();
 }
 
-function pairPage(qr, link) {
-  const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-  return `<!doctype html><html><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'">
-<style>
-body{font:15px system-ui,sans-serif;background:#0f1420;color:#e8ecf4;margin:0;padding:24px;text-align:center}
-h1{font-size:20px;margin:0 0 8px}p{color:#aab3c5;line-height:1.45;margin:8px 0}
-img{background:#fff;border-radius:12px;padding:10px;margin:14px auto;display:block}
-code{display:block;user-select:all;word-break:break-all;font-size:11px;color:#7f8aa3;background:#161d2d;border-radius:8px;padding:8px;margin-top:10px;text-align:left}
-</style></head><body>
-<h1>Pair a phone</h1>
-<p>Scan this with your phone's camera and open the link.</p>
-<img src="${qr}" width="300" height="300" alt="Pairing QR code">
-<p>The code works once, for 10 minutes. This PC will ask you to confirm the phone.</p>
-<p>Testing on this PC? Open the link in a browser:</p>
-<code>${esc(link)}</code>
-</body></html>`;
+function endPairing() {
+  if (!pairing) return;
+  clearTimeout(pairing.timer);
+  pairing.request?.decide(false);
+  pairing = null;
+  notify();
 }
 
+// A phone that proved it has the one-time code waits for Allow in the window.
 async function handlePair(from, body) {
   if (!pairing || pairing.busy || Date.now() > pairing.expires) return;
   if (typeof body.k !== "string" || typeof body.x !== "string") return;
   pairing.busy = true;
+  const current = pairing;
   try {
     const key = await pairKey(identity, fromB64(body.k), myId, from);
     const m = await unseal(key, from, myId, body.x);
-    if (!sameToken(m.secret, pairing.secret)) return;
+    if (!sameToken(m.secret, current.secret)) return;
     const name = String(m.name || "Phone").replace(/[\u0000-\u001f]/g, "").slice(0, 40) || "Phone";
-    pairing.window?.close(); // the code is single use
     const channel = new Channel(key, myId, from);
-    const { response } = await dialog.showMessageBox({
-      type: "question",
-      buttons: ["Deny", "Allow"],
-      defaultId: 0,
-      cancelId: 0,
-      noLink: true,
-      title: "TellPC: pair a phone",
-      message: `Allow "${name}" to control this PC?`,
-      detail:
-        `Device ${from.slice(0, 8)}. It will be able to send requests, see the screen and approve ` +
-        "clicks and typing. You can remove it from the tray menu at any time.",
+    const allowed = await new Promise((resolve) => {
+      const timer = setTimeout(() => resolve(false), PAIR_ANSWER_TIMEOUT);
+      current.request = {
+        id: from,
+        name,
+        decide: (allow) => {
+          clearTimeout(timer);
+          resolve(allow);
+        },
+      };
+      openWindow("pair");
+      notify();
     });
-    if (response !== 1) {
+    if (pairing === current) endPairing(); // the code is single use
+    if (!allowed) {
       store.log({ phone: name, event: "pair-denied" });
       relay.send(from, { kind: "msg", x: await channel.send({ t: "pair-denied" }) });
       return;
     }
-    phones = [...phones.filter((p) => p.id !== from), { id: from, name, k: body.k, added: new Date().toISOString() }];
+    const now = new Date().toISOString();
+    phones = [...phones.filter((p) => p.id !== from), { id: from, name, k: body.k, added: now, lastSeen: now }];
     store.savePhones(phones);
     channels.set(from, channel);
     store.log({ phone: name, event: "paired" });
-    refreshTray();
+    notify();
     await sendTo(from, { t: "paired", pc: os.hostname() });
+    await sendStatus(from);
   } finally {
-    if (pairing) pairing.busy = false;
+    current.busy = false;
   }
 }
 
 function removePhone(id) {
   const phone = phones.find((p) => p.id === id);
+  if (!phone) return;
   phones = phones.filter((p) => p.id !== id);
   channels.delete(id);
   store.savePhones(phones);
   if (job?.phone === id) stopJob("This phone was removed.");
-  store.log({ phone: phone?.name, event: "removed" });
-  refreshTray();
+  store.log({ phone: phone.name, event: "removed" });
+  notify();
 }
 
 // ---------- banner ----------
@@ -377,19 +618,20 @@ function hideBanner() {
 
 function refreshTray() {
   if (!tray) return;
-  const online = relayState === "online";
   const status = !settings.enabled
     ? "Remote control is off"
     : job
       ? `Working for ${phoneName(job.phone)}`
-      : online
+      : relayState === "online"
         ? "Ready for your phone"
-        : "Connecting to the relay…";
+        : "Connecting…";
   tray.setToolTip("TellPC · " + status);
   tray.setContextMenu(
     Menu.buildFromTemplate([
       { label: "TellPC · " + status, enabled: false },
       { type: "separator" },
+      { label: "Open TellPC", click: () => openWindow() },
+      { label: "Pair a phone…", enabled: relayState === "online", click: () => openWindow("pair") },
       { label: "Stop current request", enabled: !!job, click: () => stopJob("Stopped at the PC.") },
       {
         label: "Allow remote control",
@@ -400,54 +642,9 @@ function refreshTray() {
           store.saveSettings(settings);
           if (!settings.enabled) stopJob("Remote control was turned off at the PC.");
           store.log({ event: settings.enabled ? "enabled" : "disabled" });
-          refreshTray();
+          notify();
         },
       },
-      {
-        label: "Ask the phone before",
-        submenu: Object.entries(APPROVALS).map(([mode, label]) => ({
-          label,
-          type: "radio",
-          checked: approvalMode() === mode,
-          click: () => {
-            settings.approvals = mode;
-            store.saveSettings(settings);
-            store.log({ event: "approvals", mode });
-            refreshTray();
-          },
-        })),
-      },
-      { type: "separator" },
-      { label: "Pair a phone…", enabled: online, click: () => startPairing() },
-      {
-        label: "Paired phones",
-        submenu: phones.length
-          ? phones.map((p) => ({
-              label: p.name,
-              submenu: [{ label: `Remove ${p.name}`, click: () => removePhone(p.id) }],
-            }))
-          : [{ label: "None yet", enabled: false }],
-      },
-      {
-        label: "AI",
-        submenu: Object.entries(PROVIDERS).map(([id, p]) => ({
-          label: p.label,
-          type: "radio",
-          checked: settings.provider === id,
-          enabled: !job,
-          click: () => {
-            settings.provider = id;
-            settings.model = "";
-            store.saveSettings(settings);
-            agent?.close();
-            agent = null;
-            refreshTray();
-          },
-        })),
-      },
-      { type: "separator" },
-      { label: "Open activity log", click: () => shell.openPath(store.paths.log) },
-      { label: "Open settings file", click: () => shell.openPath(store.paths.settings) },
       { type: "separator" },
       { label: "Quit TellPC", click: () => app.quit() },
     ]),
@@ -456,43 +653,57 @@ function refreshTray() {
 
 // ---------- start ----------
 
-app.on("second-instance", () => tray?.popUpContextMenu());
+app.on("second-instance", () => openWindow());
 app.on("window-all-closed", () => {}); // keep running in the tray
 
-app.whenReady().then(async () => {
-  opensky.checkVersion();
-  for (const old of ["OpenDesk", "opendesk-bridge"]) migrateFrom(path.join(app.getPath("appData"), old), app.getPath("userData"));
-  store = createStore(app.getPath("userData"));
-  settings = store.settings();
-  phones = store.phones();
-  identity = await store.identity();
-  myId = await identityId(identity);
-  myAgree = await rawPublic(identity.agree);
-  screen = createScreen();
+app
+  .whenReady()
+  .then(async () => {
+    lock = opensky.checkVersion();
+    for (const old of ["OpenDesk", "opendesk-bridge"])
+      migrateFrom(path.join(app.getPath("appData"), old), app.getPath("userData"));
+    store = createStore(app.getPath("userData"));
+    settings = store.settings();
+    // Development only: point at a local relay without editing the settings file.
+    if (process.env.TELLPC_RELAY_URL || process.env.TELLPC_PUBLIC_URL) {
+      const saved = { relayUrl: settings.relayUrl, publicUrl: settings.publicUrl };
+      const write = store.saveSettings;
+      store.saveSettings = (s) => write({ ...s, ...saved }); // never persist the override
+      settings.relayUrl = process.env.TELLPC_RELAY_URL || settings.relayUrl;
+      settings.publicUrl = process.env.TELLPC_PUBLIC_URL || settings.publicUrl;
+    }
+    phones = store.phones();
+    identity = await store.identity();
+    myId = await identityId(identity);
+    myAgree = await rawPublic(identity.agree);
+    screen = createScreen();
+    ai = createAI({ userData: app.getPath("userData"), appData: app.getPath("appData") });
+    handleIpc();
 
-  ipcMain.on("tellpc:stop", () => stopJob("Stopped at the PC."));
+    tray = new Tray(nativeImage.createFromPath(path.join(here, "assets", "tray.png")));
+    tray.on("click", () => openWindow());
+    refreshTray();
 
-  tray = new Tray(nativeImage.createFromPath(path.join(here, "assets", "tray.png")));
-  tray.on("click", () => tray.popUpContextMenu());
-  refreshTray();
-
-  relay = new RelayClient(settings.relayUrl, identity, {
-    onMessage: (from, body) => onRelayMessage(from, body),
-    onState: (state) => {
-      relayState = state;
-      refreshTray();
-      if (state === "online" && process.argv.includes("--pair") && !pairedOnce) {
-        pairedOnce = true;
-        startPairing();
-      }
-    },
+    relay = new RelayClient(settings.relayUrl, identity, {
+      onMessage: (from, body) => onRelayMessage(from, body),
+      onState: (state) => {
+        relayState = state;
+        notify();
+        if (state === "online" && process.argv.includes("--pair") && !pairing) startPairing().catch(() => {});
+      },
+    });
+    await relay.start();
+    refreshChatGPT().catch(() => {});
+    setupUpdates();
+    // The first run, and every start by hand, opens the window. A start at
+    // Windows sign-in stays in the tray unless setup isn't finished.
+    if (!HIDDEN || !settings.setupDone) openWindow();
+    console.log(`TellPC bridge ${myId.slice(0, 8)} using relay ${settings.relayUrl}`);
+  })
+  .catch((e) => {
+    dialog.showErrorBox("TellPC couldn't start", e.message);
+    app.exit(1);
   });
-  await relay.start();
-  console.log(`TellPC bridge ${myId.slice(0, 8)} using relay ${settings.relayUrl}`);
-}).catch((e) => {
-  dialog.showErrorBox("TellPC couldn't start", e.message);
-  app.exit(1);
-});
 
 app.on("before-quit", () => {
   stopJob("The PC app is closing.");

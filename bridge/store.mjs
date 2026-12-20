@@ -3,6 +3,7 @@
 //   identity.bin   this PC's private keys, encrypted with Windows DPAPI
 //   phones.json    paired phones: ID, name and public key (no secrets)
 //   log.jsonl      every remote request and what happened
+//   secrets.bin    the custom AI server's key, encrypted with Windows DPAPI
 import fs from "node:fs";
 import path from "node:path";
 import { safeStorage } from "electron";
@@ -17,6 +18,9 @@ export const DEFAULT_SETTINGS = {
   model: "",
   enabled: true,
   approvals: "matters",
+  customUrl: "",
+  setupDone: false,
+  autoUpdate: true,
 };
 
 // Before the name TellPC, the bridge kept its files in %APPDATA%\OpenDesk
@@ -88,6 +92,39 @@ export function createStore(dir) {
     },
     savePhones(list) {
       writeJson("phones.json", list);
+    },
+
+    // The custom server key. Never written to settings.json or the log.
+    async secret() {
+      try {
+        const { result } = await safeStorage.decryptStringAsync(fs.readFileSync(file("secrets.bin")));
+        return JSON.parse(result).customKey || "";
+      } catch {
+        return "";
+      }
+    },
+    async saveSecret(customKey) {
+      if (!customKey) return fs.rmSync(file("secrets.bin"), { force: true });
+      fs.writeFileSync(file("secrets.bin"), await safeStorage.encryptStringAsync(JSON.stringify({ customKey })));
+    },
+
+    // The newest entries of the activity log, newest first.
+    readLog(limit = 200) {
+      try {
+        const lines = fs.readFileSync(file("log.jsonl"), "utf8").trim().split("\n").slice(-limit);
+        return lines
+          .map((line) => {
+            try {
+              return JSON.parse(line);
+            } catch {
+              return null;
+            }
+          })
+          .filter(Boolean)
+          .reverse();
+      } catch {
+        return [];
+      }
     },
 
     log(entry) {

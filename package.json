@@ -1,6 +1,6 @@
 {
   "name": "tellpc",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "private": true,
   "description": "Tell your PC what to do, from your phone.",
   "type": "module",
@@ -15,10 +15,13 @@
     "test": "node --test test/*.test.mjs",
     "dev:relay": "wrangler dev --port 8788",
     "deploy:relay": "node scripts/build-worker-assets.mjs && wrangler deploy",
-    "dist": "electron-builder --win",
-    "build:site": "node scripts/build-site.mjs"
+    "dist": "node scripts/build-ui.mjs && electron-builder --win --publish never",
+    "build:site": "node scripts/build-site.mjs",
+    "build:ui": "node scripts/build-ui.mjs",
+    "release": "node scripts/build-ui.mjs && electron-builder --win --publish always"
   },
   "dependencies": {
+    "electron-updater": "^6.8.11",
     "koffi": "^3.5.1",
     "qrcode": "^1.5.4",
     "ws": "^8.18.0"
