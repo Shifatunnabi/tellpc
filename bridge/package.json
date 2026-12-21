@@ -1,7 +1,7 @@
 {
   "name": "tellpc-bridge",
   "productName": "TellPC",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "private": true,
   "description": "Runs on your PC: takes requests from your paired phone and carries them out with Opensky.",
   "type": "module",

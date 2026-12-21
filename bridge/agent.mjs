@@ -4,6 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import * as opensky from "./opensky.mjs";
 import * as win from "./windows.mjs";
+import { findApp, openApp } from "./apps.mjs";
 
 // Models used when none is chosen.
 const DEFAULT_MODEL = { ollama: "qwen3-vl:2b-instruct" };
@@ -61,6 +62,7 @@ export function createAgent({ screen, ai, approvals = () => "matters" }) {
     if (approvals() === "all") return true;
     return !!cost(step, { item: null, app: win.focusedApp() });
   });
+  opensky.setAppResolver((name) => findApp(name)?.name || null);
   const { createSession, selectProvider } = opensky.cli();
   const { describe } = opensky.approve();
   const { createRunner } = opensky.runner();
@@ -109,7 +111,13 @@ export function createAgent({ screen, ai, approvals = () => "matters" }) {
     async function open(name) {
       const before = win.appWindows();
       const chrome = name === "chrome" ? findChrome() : null;
-      await (chrome ? launchDetached(chrome) : launch(name));
+      if (chrome) await launchDetached(chrome);
+      else
+        await launch(name).catch((e) => {
+          // Not one of Opensky's own apps: open it from the Start menu.
+          if (/Unsupported app/.test(e.message)) return openApp(name);
+          throw e;
+        });
       await win.focusNewWindow(before);
     }
     return createRunner({ ...options, open });

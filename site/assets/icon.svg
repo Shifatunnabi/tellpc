@@ -1,38 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
-  <title>Hither</title>
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#6D5BFF"/>
-      <stop offset="0.55" stop-color="#4F46E5"/>
-      <stop offset="1" stop-color="#2E1A8F"/>
+    <linearGradient id="purple" x1="0" y1="0" x2="1024" y2="1024" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#7C6CFF"/>
+      <stop offset="1" stop-color="#6559F2"/>
     </linearGradient>
-    <radialGradient id="glow" cx="0.3" cy="0.2" r="0.8">
-      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.28"/>
-      <stop offset="0.6" stop-color="#FFFFFF" stop-opacity="0"/>
-    </radialGradient>
-    <linearGradient id="wave" x1="0" y1="1" x2="1" y2="0">
-      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.35"/>
-      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0.95"/>
-    </linearGradient>
-    <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%">
-      <feDropShadow dx="0" dy="18" stdDeviation="22" flood-color="#160B4D" flood-opacity="0.45"/>
-    </filter>
   </defs>
-
-  <!-- App tile -->
-  <rect width="1024" height="1024" rx="232" fill="url(#bg)"/>
-  <rect width="1024" height="1024" rx="232" fill="url(#glow)"/>
-
-  <!-- Your call: a signal leaving the phone, bottom left -->
-  <g fill="none" stroke="url(#wave)" stroke-linecap="round" stroke-width="42">
-    <path d="M 230 640 A 150 150 0 0 1 380 790"/>
-    <path d="M 230 515 A 275 275 0 0 1 505 790" opacity="0.7"/>
-  </g>
-  <circle cx="252" cy="768" r="42" fill="#FFFFFF"/>
-
-  <!-- The PC answers: a pointer, top right -->
-  <g filter="url(#shadow)" transform="translate(520 196)">
-    <path fill="#FFFFFF" stroke="#FFFFFF" stroke-width="28" stroke-linejoin="round"
-          d="M 0 0 L 0 404 L 92 316 L 154 458 L 222 428 L 160 290 L 286 290 Z"/>
+  <rect width="1024" height="1024" rx="232" fill="url(#purple)"/>
+  <g transform="translate(215 294) scale(15.5)">
+    <path d="M0 0L31 14.5L19 18.5L15 31Z" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="0.7" stroke-linejoin="round"/>
+    <g fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round">
+      <path d="M24 3.5a8 8 0 0 1 8 8" opacity="0.9"/>
+      <path d="M25-2a12.5 12.5 0 0 1 12.5 12.5" opacity="0.75"/>
+    </g>
   </g>
 </svg>

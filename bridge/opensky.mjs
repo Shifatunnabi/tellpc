@@ -7,7 +7,13 @@ import { fileURLToPath } from "node:url";
 const require = createRequire(import.meta.url);
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 export const OPENSKY = path.join(ROOT, "vendor", "opensky");
-const load = (file) => require(path.join(OPENSKY, file));
+const raw = (file) => require(path.join(OPENSKY, file));
+// Every Opensky module that reads commands.js copies its functions when it
+// loads, so TellPC's wider app list goes in before anything else loads.
+const load = (file) => {
+  if (file !== "app/commands.js") widenApps();
+  return raw(file);
+};
 
 // TellPC reaches into Opensky's internals, so it only runs on the version in
 // opensky.lock.json. A different version could fail halfway through a task,
@@ -38,7 +44,54 @@ let reviewRule = (step, original) => original(step);
 export function setReviewRule(rule) {
   reviewRule = rule;
 }
+// Opensky's "open" accepts a fixed list of apps and tells the AI only those.
+// With a resolver, any other name the resolver finds (TellPC: any app in the
+// Start menu) is accepted too, and the AI is told it can ask for one.
+let appResolver = null;
+export function setAppResolver(fn) {
+  appResolver = fn;
+}
+function widenApps() {
+  const commands = raw("app/commands.js");
+  if (commands.__tellpc) return;
+  commands.__tellpc = true;
+  const original = commands.validate;
+  commands.validate = (steps) => {
+    const swapped = [];
+    if (Array.isArray(steps))
+      for (const s of steps) {
+        if (s?.action !== "open" || typeof s.text !== "string" || !appResolver) continue;
+        try {
+          original([{ action: "open", text: s.text }]);
+        } catch {
+          const found = appResolver(s.text);
+          if (found) {
+            swapped.push([s, found]);
+            s.text = "notepad"; // a known name, only while Opensky checks the rest
+          }
+        }
+      }
+    let result;
+    try {
+      result = original(steps); // callers use the returned steps
+    } finally {
+      for (const [s, name] of swapped) s.text = name;
+    }
+    return result;
+  };
+  const tell = (o) => {
+    for (const v of Object.values(o || {}))
+      if (v && typeof v === "object") {
+        if (typeof v.description === "string" && v.description.startsWith("Literal typing"))
+          v.description += ", or any other installed app by its name (for example PowerPoint or GitHub Desktop)";
+        else tell(v);
+      }
+  };
+  tell(commands.tool);
+}
+
 export const cli = () => {
+  widenApps();
   const guard = load("app/controls/guard.js");
   if (!guard.__tellpc) {
     const original = guard.needsReview;

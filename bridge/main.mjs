@@ -34,6 +34,7 @@ import {
 import { RelayClient } from "../shared/relay-client.mjs";
 import { APPROVALS, createAgent } from "./agent.mjs";
 import { AI, createAI } from "./ai.mjs";
+import { preloadApps } from "./apps.mjs";
 import { createPointer } from "./pointer.mjs";
 import { createScreen } from "./screen.mjs";
 import { createStore, migrateFrom } from "./store.mjs";
@@ -419,10 +420,21 @@ async function runCommand(phone, m) {
     result = await agent.run(text, {
       event: (event) => {
         if (event.type === "action") {
-          const actions = (event.steps || []).map((s) => s.action);
+          const steps = event.steps || [];
+          const actions = steps.map((s) => s.action);
           pointer.phase(
             actions.some((a) => a.includes("click")) ? "clicking" : actions.some((a) => KEYBOARD.has(a)) ? "typing" : "thinking",
           );
+          // Show where it's working: the first target on screen (Opensky's
+          // 0–1000 grid), or the window that typing goes to.
+          const spot = steps.find((s) => Number.isFinite(s.x) && Number.isFinite(s.y));
+          if (spot) {
+            const b = win.bounds();
+            pointer.goTo({ x: b.x + (spot.x / 1000) * b.width, y: b.y + (spot.y / 1000) * b.height });
+          } else if (actions.some((a) => KEYBOARD.has(a) || a === "open")) {
+            // Opened apps and typing land in the focused window, once it's there.
+            setTimeout(() => pointer.goTo(win.focusedCenter()), actions.includes("open") ? 900 : 0);
+          }
         }
         if (event.type === "status") {
           if (/look|think|check/i.test(event.text)) pointer.phase("thinking");
@@ -682,6 +694,7 @@ app
     // Puts back the system pointer if TellPC ever exited while hiding it.
     win.restoreSystemCursors();
     pointer = createPointer();
+    preloadApps();
     for (const old of ["OpenDesk", "opendesk-bridge"])
       migrateFrom(path.join(app.getPath("appData"), old), app.getPath("userData"));
     store = createStore(app.getPath("userData"));

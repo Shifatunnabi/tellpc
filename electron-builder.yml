@@ -34,7 +34,7 @@ asarUnpack:
   - "**/*.node"
 win:
   target: nsis
-  icon: brand/png/tellpc-512.png
+  icon: brand/icon.ico
   artifactName: TellPC-Setup-${version}.exe
 nsis:
   oneClick: false

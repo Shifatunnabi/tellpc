@@ -12,10 +12,12 @@ function load() {
   const dwmapi = ffi.load("dwmapi.dll");
   const gdi32 = ffi.load("gdi32.dll");
   ffi.struct("TellPCPOINT", { x: "int32_t", y: "int32_t" });
+  ffi.struct("TellPCRECT", { left: "int32_t", top: "int32_t", right: "int32_t", bottom: "int32_t" });
   api = {
     metric: user32.func("int GetSystemMetrics(int)"),
     cursorPos: user32.func("int GetCursorPos(_Out_ TellPCPOINT *)"),
     foreground: user32.func("intptr_t GetForegroundWindow()"),
+    windowRect: user32.func("int GetWindowRect(intptr_t, _Out_ TellPCRECT *)"),
     topWindow: user32.func("intptr_t GetTopWindow(intptr_t)"),
     nextWindow: user32.func("intptr_t GetWindow(intptr_t, uint32_t)"),
     visible: user32.func("int IsWindowVisible(intptr_t)"),
@@ -219,4 +221,13 @@ export function hideSystemCursors() {
 
 export function restoreSystemCursors() {
   load().systemParameters(SPI_SETCURSORS, 0, null, 0);
+}
+
+// The middle of the focused window, where typing lands. Physical pixels.
+export function focusedCenter() {
+  const w = load();
+  const h = w.foreground();
+  const r = {};
+  if (!h || !w.windowRect(h, r)) return null;
+  return { x: Math.round((r.left + r.right) / 2), y: Math.round((r.top + r.bottom) / 2) };
 }

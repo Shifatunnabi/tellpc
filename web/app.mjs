@@ -518,7 +518,7 @@ function sessionView() {
       ${l.busy ? `<button class="btn-danger mb-3 w-full py-3" data-action="stop">Stop</button>` : `<div class="-mx-4 mb-3 flex gap-2 overflow-x-auto px-4 pb-1">${chips}</div>`}
       <form class="flex items-center gap-2" data-form="ask">
         <input id="ask" class="field flex-1 text-base" placeholder="Tell your PC what to do…" autocomplete="off" maxlength="2000" enterkeyhint="send" />
-        <button type="button" class="mic grid h-12 w-12 shrink-0 place-items-center rounded-xl ring-1 transition ${listening ? "bg-rose text-white ring-rose scale-110" : "bg-white/5 text-white ring-white/10"}" data-mic aria-label="Hold to talk">${icon("mic")}</button>
+        <button type="button" class="mic grid h-12 w-12 shrink-0 place-items-center rounded-xl ring-1 transition ${listening ? "scale-110 bg-gradient-to-br from-violet to-indigo text-white ring-white/30 shadow-[0_8px_24px_-8px_rgb(124_108_255/0.9)]" : "bg-white/5 text-white ring-white/10"}" data-mic aria-label="Hold to talk">${icon("mic")}</button>
         <button type="submit" class="btn-primary h-12 w-12 shrink-0 !p-0" aria-label="Send">${icon("send")}</button>
       </form>
     </footer>
@@ -526,11 +526,13 @@ function sessionView() {
 }
 
 function listeningPanel() {
-  const bars = Array.from({ length: 7 }, (_, i) => `<span class="wave" data-i="${i}"></span>`).join("");
-  return `<div class="absolute inset-x-4 bottom-full mb-3 rounded-2xl bg-ink-3/95 p-4 shadow-2xl ring-1 ring-rose/40 backdrop-blur-xl">
-    <div class="flex items-center gap-3"><div class="flex h-8 items-center gap-1">${bars}</div>
-      <div class="text-sm font-semibold">Listening…</div><div class="ml-auto text-xs text-mist">Release to send</div></div>
-    <p class="mt-2 min-h-[1.25rem] text-sm ${heard ? "text-white" : "text-mist"}">${esc(heard || "Speak now")}</p>
+  return `<div class="absolute inset-x-4 bottom-full mb-3 overflow-hidden rounded-2xl bg-gradient-to-br from-violet to-indigo p-4 shadow-[0_20px_50px_-15px_rgb(79_70_229/0.9)] ring-1 ring-white/15" role="status">
+    <div class="flex items-center justify-between text-sm">
+      <span class="flex items-center gap-2 font-semibold"><span class="h-2 w-2 rounded-full bg-white pulse"></span>Listening</span>
+      <span class="text-white/75">Release to send</span>
+    </div>
+    <canvas id="voice-meter" class="mt-3 block h-12 w-full" aria-hidden="true"></canvas>
+    <p class="mt-2 min-h-[1.25rem] text-[15px] leading-snug ${heard ? "text-white" : "text-white/60"}">${esc(heard || "Start speaking…")}</p>
   </div>`;
 }
 
@@ -601,6 +603,7 @@ function startListening() {
     else if (e.error !== "aborted" && e.error !== "no-speech") toast("Voice stopped: " + e.error, "error");
   };
   recognition.onend = () => {
+    stopMeter();
     const text = (finalText || heard).trim();
     listening = false;
     heard = "";
@@ -616,6 +619,75 @@ function startListening() {
     listening = false;
   }
   render();
+  if (listening) startMeter();
+}
+
+// The meter: a scrolling row of dots whose height follows how loud you are.
+// Silence draws a flat line of dots. Only the level is measured here; the
+// audio isn't stored or sent anywhere.
+const BARS = 36;
+let levels = new Array(BARS).fill(0);
+let meter = null; // { stream, context, analyser, data, frame }
+
+async function startMeter() {
+  levels = new Array(BARS).fill(0);
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+    if (!listening) return stream.getTracks().forEach((t) => t.stop());
+    const context = new AudioContext();
+    const analyser = context.createAnalyser();
+    analyser.fftSize = 1024;
+    context.createMediaStreamSource(stream).connect(analyser);
+    meter = { stream, context, analyser, data: new Float32Array(analyser.fftSize), frame: 0, smooth: 0 };
+  } catch {
+    meter = null; // the waveform stays flat; speech recognition still works
+  }
+  drawMeter();
+}
+
+function drawMeter() {
+  if (!listening) return;
+  if (meter) {
+    meter.analyser.getFloatTimeDomainData(meter.data);
+    let sum = 0;
+    for (const v of meter.data) sum += v * v;
+    const rms = Math.sqrt(sum / meter.data.length);
+    // Speech sits around 0.01–0.2 RMS; map it onto 0–1 with a gentle curve.
+    const level = Math.min(1, Math.max(0, (Math.log10(rms + 1e-4) + 2.6) / 2));
+    meter.smooth = meter.smooth * 0.6 + level * 0.4;
+    if (++meter.frame % 3 === 0) levels = [...levels.slice(1), meter.smooth];
+  }
+  const canvas = document.getElementById("voice-meter");
+  if (canvas) {
+    const dpr = window.devicePixelRatio || 1;
+    const w = canvas.clientWidth;
+    const h = canvas.clientHeight;
+    if (canvas.width !== Math.round(w * dpr)) {
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+    }
+    const g = canvas.getContext("2d");
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.clearRect(0, 0, w, h);
+    const dot = 4;
+    const step = w / BARS;
+    levels.forEach((l, i) => {
+      const bar = Math.max(dot, l * h);
+      const x = i * step + (step - dot) / 2;
+      g.globalAlpha = 0.45 + 0.55 * (i / BARS); // newer on the right, brighter
+      g.fillStyle = "#ffffff";
+      g.beginPath();
+      g.roundRect(x, (h - bar) / 2, dot, bar, dot / 2);
+      g.fill();
+    });
+  }
+  requestAnimationFrame(drawMeter);
+}
+
+function stopMeter() {
+  meter?.stream.getTracks().forEach((t) => t.stop());
+  meter?.context.close().catch(() => {});
+  meter = null;
 }
 
 function stopListening(cancel = false) {

@@ -62,3 +62,21 @@ test("the CLI's typing check after approval still looks the way the bridge expec
   const source = fs.readFileSync(path.join(opensky, "app", "headless", "target.js"), "utf8");
   assert.match(source, /if \(answered === window\)/);
 });
+
+test("TellPC can widen the apps the agent may open", { skip }, async () => {
+  const opensky = await import("../bridge/opensky.mjs");
+  opensky.setAppResolver((name) => (/^power ?point$/i.test(name) ? "PowerPoint" : null));
+  opensky.cli();
+  const { validate, tool } = load("app/commands.js");
+  const steps = [{ action: "open", text: "powerpoint" }];
+  const returned = validate(steps);
+  assert.equal(steps[0].text, "PowerPoint");
+  assert.equal(returned?.[0]?.text, "PowerPoint", "validate must still return the steps");
+  // Apps Opensky knows still work, and unknown names are still refused.
+  const known = [{ action: "open", text: "notepad" }];
+  validate(known);
+  assert.equal(known[0].text, "notepad");
+  assert.throws(() => validate([{ action: "open", text: "no such app" }]), /Unsupported app/);
+  // The AI is told it may ask for other apps.
+  assert.match(JSON.stringify(tool), /any other installed app/);
+});

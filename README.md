@@ -33,14 +33,34 @@ No remote desktop to squint at. No mouse to drag with your thumb. **You say what
 
 ## Why TellPC
 
-- **Talk or type.** Hold the microphone and speak, or type. Either way it's one sentence, not a hundred taps.
+- **Talk or type.** Hold the microphone and speak, and a live voice meter shows it's listening; let go and it's sent. Or just type. Either way it's one sentence, not a hundred taps.
+- **Any app on your PC.** "Open PowerPoint", "open GitHub Desktop": TellPC finds any app in your Start menu, not just a built-in list.
 - **It asks when it matters.** Anything that could send, pay, delete, run a command, move or agree to something waits for **your Allow** on the phone. Everything else just runs.
 - **You can always stop it.** Tap **Stop** on your phone. At the PC, a banner shows while TellPC works, moving the mouse pauses it, and one switch turns remote control off.
 - **Encrypted end to end.** Your phone and PC share a key nobody else has, including the relay in the middle.
 - **Your AI, your choice.** Use the **ChatGPT plan** you already pay for, or keep everything on your PC with a **local model** (Ollama, LM Studio and other OpenAI-compatible servers).
 - **Nothing to install on the phone.** It's a web app: scan a QR code, add it to your home screen, done. One phone can control several PCs.
-- **You can see who's driving.** While a request runs, TellPC's own animated pointer replaces the normal one: thinking, moving, clicking, typing, and an amber "waiting for you" when it needs your Allow.
+- **You can see who's driving.** While a request runs, TellPC's own animated pointer replaces the normal one and glides to wherever the agent is working: thinking, moving, clicking, typing, and an amber "waiting for you" when it needs your Allow.
 - **Free and open source.** MIT licensed, no account, no subscription.
+
+## The TellPC pointer
+
+While a request runs, TellPC swaps your normal cursor for its own pointer, so you always know when the agent is in control. The pointer glides to wherever the agent is working, and its animation tells you what it is doing.
+
+<p align="center">
+  <img src="brand/pointer-phases.svg" width="900" alt="The TellPC pointer in six phases: idle, thinking, moving, clicking, typing, waiting for you">
+</p>
+
+| Phase | What you see | What it means |
+| --- | --- | --- |
+| Idle | A slow pulse on the signal arcs | TellPC is ready and nothing is running |
+| Thinking | Two dots orbit the pointer | The AI is reading your screen and planning the next step |
+| Moving | The arcs flicker as it glides | It is travelling to the next button or window |
+| Clicking | It presses in and sends out a green ripple | It is clicking right where the ripple starts |
+| Typing | Three dots bounce beside it | It is typing or pressing keys in the focused window |
+| Waiting for you | It turns amber with a phone badge | A step needs your Allow on your phone before it goes on |
+
+Your own cursor comes back the moment the request ends, and moving your mouse during a request is always safe: the pointer follows you. The AI never sees the pointer in its screenshots, and you can turn it off in Settings under **TellPC pointer**.
 
 ## Get started
 
