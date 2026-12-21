@@ -357,6 +357,21 @@ function topbar(left, right = "", after = "") {
   return `<header class="relative z-30 flex shrink-0 items-center gap-3 border-b border-line bg-ink/85 px-4 pb-3 pt-[max(12px,env(safe-area-inset-top))] backdrop-blur-xl">${left}<div class="ml-auto flex items-center gap-2">${right}</div>${after}</header>`;
 }
 
+// The on-screen keyboard: keep the chat exactly inside the visible area, so
+// the text box sits right above the keyboard instead of under it.
+function fitViewport() {
+  const vv = window.visualViewport;
+  const h = vv ? vv.height : window.innerHeight;
+  document.documentElement.style.setProperty("--app-h", h + "px");
+  document.documentElement.style.setProperty("--app-top", (vv ? vv.offsetTop : 0) + "px");
+  const feed = document.getElementById("feed");
+  if (feed && stickToBottom) feed.scrollTop = feed.scrollHeight;
+}
+window.visualViewport?.addEventListener("resize", fitViewport);
+window.visualViewport?.addEventListener("scroll", fitViewport);
+window.addEventListener("resize", fitViewport);
+fitViewport();
+
 let lastHtml = "";
 let lastScreen = "";
 let stickToBottom = true;
@@ -365,10 +380,6 @@ function render() {
   const html = draw();
   if (html === lastHtml) return; // nothing changed: no redraw, no flicker
   lastHtml = html;
-  // Redrawing must not lose what someone is typing, or where the chat is scrolled.
-  const active = document.activeElement;
-  const keep = active?.id && active.tagName === "INPUT" ? { id: active.id, at: active.selectionStart } : null;
-  const typed = Object.fromEntries([...root.querySelectorAll("input[id]")].map((i) => [i.id, i.value]));
   const feed = document.getElementById("feed");
   if (feed) stickToBottom = feed.scrollHeight - feed.scrollTop - feed.clientHeight < 40;
   const screen = `${view}:${current}`;
@@ -377,22 +388,57 @@ function render() {
     root.classList.add("enter");
     setTimeout(() => root.classList.remove("enter"), 400);
   }
-  root.innerHTML = html;
-  for (const [id, value] of Object.entries(typed)) {
-    const el = document.getElementById(id);
-    if (el && !el.disabled) el.value = value;
-  }
-  if (keep) {
-    const el = document.getElementById(keep.id);
-    el?.focus();
-    el?.setSelectionRange?.(keep.at, keep.at);
-  }
+  // Patch the page instead of replacing it: the text box keeps its focus and
+  // the keyboard stays open, images don't reload, and nothing jumps.
+  const next = document.createElement("template");
+  next.innerHTML = html;
+  morphChildren(root, next.content);
   for (const ring of root.querySelectorAll("[data-fx]")) {
     ring.style.left = Number(ring.dataset.fx) * 100 + "%";
     ring.style.top = Number(ring.dataset.fy) * 100 + "%";
   }
   const newFeed = document.getElementById("feed");
   if (newFeed && stickToBottom) newFeed.scrollTop = newFeed.scrollHeight;
+}
+
+// A small DOM patcher. Elements with an id or data-key are matched by it,
+// the rest by position and tag. Typed text, focus, scroll positions and
+// loaded images all survive a redraw.
+const keyOf = (el) => (el.nodeType === 1 ? el.id || el.dataset?.key || "" : "");
+function morphChildren(from, to) {
+  const keyed = new Map();
+  for (const child of from.children) if (keyOf(child)) keyed.set(keyOf(child), child);
+  let cur = from.firstChild;
+  for (const node of [...to.childNodes]) {
+    const key = keyOf(node);
+    let match = null;
+    if (key) match = keyed.get(key)?.nodeName === node.nodeName ? keyed.get(key) : null;
+    else if (cur && cur.nodeType === node.nodeType && cur.nodeName === node.nodeName && !keyOf(cur)) match = cur;
+    if (!match) {
+      from.insertBefore(node, cur);
+      continue;
+    }
+    if (match === cur) cur = cur.nextSibling;
+    else from.insertBefore(match, cur);
+    morphNode(match, node);
+  }
+  while (cur) {
+    const next = cur.nextSibling;
+    cur.remove();
+    cur = next;
+  }
+}
+function morphNode(el, next) {
+  if (el.nodeType !== 1) {
+    if (el.nodeValue !== next.nodeValue) el.nodeValue = next.nodeValue;
+    return;
+  }
+  for (const { name, value } of [...next.attributes]) if (el.getAttribute(name) !== value) el.setAttribute(name, value);
+  // Drawn from code: their size and content belong to the code that draws them.
+  if (el.tagName === "CANVAS" || el.tagName === "VIDEO") return;
+  // style is only ever set from code (positions, sizes), never in the markup.
+  for (const { name } of [...el.attributes]) if (name !== "style" && !next.hasAttribute(name)) el.removeAttribute(name);
+  morphChildren(el, next);
 }
 
 function draw() {
@@ -499,7 +545,7 @@ function sessionView() {
         <button class="flex w-full items-center gap-3 px-4 py-3 text-left text-[#ffb4b6] hover:bg-white/5" data-action="forget" data-id="${esc(p.id)}" role="menuitem">${icon("trash", "h-4 w-4")}Remove this PC</button>
       </div>`
     : "";
-  return `<div class="flex h-[100dvh] flex-col overflow-hidden">
+  return `<div class="app-frame fixed inset-x-0 top-0 flex flex-col overflow-hidden">
     ${topbar(
       `${iconButton("back", "home", "All PCs")}
        <div class="min-w-0"><div class="truncate font-semibold">${esc(p.name)}</div><div class="truncate text-xs text-mist">${esc(p.ai || "")}</div></div>`,
@@ -507,11 +553,11 @@ function sessionView() {
       dropdown,
     )}
     <section class="shrink-0 px-4 pt-3">
-      <button class="card relative block w-full overflow-hidden bg-black" data-action="screen" aria-label="Refresh the screenshot">
+      <button class="card relative block h-[26dvh] w-full overflow-hidden bg-black" data-action="screen" aria-label="Refresh the screenshot">
         ${
           l.shot
-            ? `<img src="${l.shot}" alt="Your PC's screen" class="mx-auto block max-h-[30dvh] w-full object-contain" /><span class="absolute bottom-2 right-2 rounded-lg bg-black/70 px-2 py-0.5 text-xs">${new Date(l.shotAt).toLocaleTimeString()} · tap to refresh</span>`
-            : `<div class="flex h-24 items-center justify-center gap-2 text-sm text-mist">${icon("camera", "h-4 w-4")}Tap to see your PC's screen</div>`
+            ? `<img src="${l.shot}" alt="Your PC's screen" class="absolute inset-0 h-full w-full object-contain" /><span class="absolute bottom-2 right-2 rounded-lg bg-black/70 px-2 py-0.5 text-xs">${new Date(l.shotAt).toLocaleTimeString()} · tap to refresh</span>`
+            : `<div class="flex h-full items-center justify-center gap-2 text-sm text-mist">${icon("camera", "h-4 w-4")}Tap to see your PC's screen</div>`
         }
       </button>
     </section>
@@ -520,9 +566,9 @@ function sessionView() {
       ${l.approval ? `<li>${approvalCard(l.approval)}</li>` : ""}
     </ol>
     <footer class="relative shrink-0 border-t border-line bg-ink/90 px-4 pb-[max(12px,env(safe-area-inset-bottom))] pt-3 backdrop-blur-xl">
-      ${listening ? listeningPanel() : ""}
-      ${l.busy ? `<button class="btn-danger mb-3 w-full py-3" data-action="stop">Stop</button>` : `<div class="-mx-4 mb-3 flex gap-2 overflow-x-auto px-4 pb-1">${chips}</div>`}
-      <form class="flex items-center gap-2" data-form="ask">
+      <div data-key="listening">${listening ? listeningPanel() : ""}</div>
+      <div class="mb-3 h-11" data-key="actions">${l.busy ? `<button class="btn-danger h-11 w-full !py-0" data-action="stop">Stop</button>` : `<div class="-mx-4 flex h-11 items-center gap-2 overflow-x-auto px-4">${chips}</div>`}</div>
+      <form class="flex items-center gap-2" data-form="ask" data-key="ask-form">
         <input id="ask" class="field flex-1 text-base" placeholder="Tell your PC what to do…" autocomplete="off" maxlength="2000" enterkeyhint="send" />
         <button type="button" class="mic grid h-12 w-12 shrink-0 place-items-center rounded-xl ring-1 transition ${listening ? "scale-110 bg-gradient-to-br from-violet to-indigo text-white ring-white/30 shadow-[0_8px_24px_-8px_rgb(124_108_255/0.9)]" : "bg-white/5 text-white ring-white/10"}" data-mic aria-label="Hold to talk">${icon("mic")}</button>
         <button type="submit" class="btn-primary h-12 w-12 shrink-0 !p-0" aria-label="Send">${icon("send")}</button>

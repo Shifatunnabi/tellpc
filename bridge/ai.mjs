@@ -57,6 +57,21 @@ export function createAI({ userData, appData }) {
       }
     },
 
+    // The ChatGPT models this account can use that can see the screen, in
+    // Opensky's order (its default first). [{ id, name }]
+    async chatgptModels() {
+      if (!useBestFolder()) return [];
+      return withServer(async (server) => {
+        if (!(await server.account())) return [];
+        const { data } = await server.request("model/list");
+        const names = new Map((Array.isArray(data) ? data : []).map((m) => [m?.model, m?.displayName || m?.display_name]));
+        return opensky
+          .providers()
+          .codexModels(data)
+          .map((m) => ({ id: m.id, name: typeof names.get(m.id) === "string" ? names.get(m.id) : m.id }));
+      });
+    },
+
     // Downloads OpenAI's connector (about 170 MB) into TellPC's folder.
     async installChatGPT(onProgress, signal) {
       fs.mkdirSync(own, { recursive: true });

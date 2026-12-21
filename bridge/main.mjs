@@ -198,6 +198,7 @@ function handleIpc() {
   });
   handle("testAI", async () => ai.test(settings, await store.secret()));
   handle("ollamaModels", async () => ai.ollamaModels());
+  handle("chatgptModels", async () => ai.chatgptModels());
   handle("customModels", async (url, key) => ai.customModels(str(url), typeof key === "string" ? key : await store.secret()));
   handle("installChatGPT", async () => {
     if (download) return;

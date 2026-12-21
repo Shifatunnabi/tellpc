@@ -120,6 +120,8 @@ export function createAgent({ screen, ai, approvals = () => "matters" }) {
         });
       await win.focusNewWindow(before);
     }
+    // Any key or shortcut, not only the ones Opensky's driver knows.
+    opensky.widenKeys(options.driver);
     return createRunner({ ...options, open });
   };
 

@@ -8,7 +8,7 @@ let view = "welcome"; // setup: welcome, ai, pair, done · dashboard: overview, 
 let modal = null; // "pair" over the dashboard
 let draft = null; // the AI choice being edited
 let aiTest = null; // { ok, message }
-let models = { ollama: null, custom: null };
+let models = { ollama: null, custom: null, chatgpt: null };
 let busy = {};
 let activity = [];
 let pairedFrom = 0; // phone count when pairing started, to notice success
@@ -88,6 +88,20 @@ function aiReady() {
   return aiTest?.ok === true;
 }
 
+// The ChatGPT models this account offers, loaded once when the panel shows.
+async function loadChatGPTModels() {
+  if (busy.models) return;
+  busy.models = true;
+  try {
+    models.chatgpt = await api.chatgptModels();
+  } catch {
+    models.chatgpt = [];
+  } finally {
+    busy.models = false;
+    render();
+  }
+}
+
 function aiPanel() {
   const a = state.ai;
   draft ??= { provider: a.provider, model: a.model, customUrl: a.customUrl, customKey: "" };
@@ -102,9 +116,20 @@ function aiPanel() {
     if (a.download)
       detail = `<p class="text-sm text-mist">Downloading OpenAI's ChatGPT connector… ${Math.round(a.download.progress * 100)}%</p>
         <div class="mt-3 h-2 overflow-hidden rounded-full bg-white/10"><div class="h-full w-0 rounded-full bg-gradient-to-r from-violet to-indigo transition-all" data-progress="${a.download.progress}"></div></div>`;
-    else if (c.signedIn)
-      detail = `<p class="flex items-center gap-2 text-mint"><span class="dot bg-mint"></span>Signed in to ChatGPT. Requests count toward your plan.</p>`;
-    else
+    else if (c.signedIn) {
+      if (models.chatgpt === null && !busy.models) queueMicrotask(loadChatGPTModels);
+      const chosen = state.ai.provider === "chatgpt" ? state.ai.model || "" : "";
+      const pill = (id, label) =>
+        `<button class="pill ${chosen === id ? "bg-violet/20 text-white ring-violet" : "bg-white/5 text-mist ring-white/10"}" data-action="chatgpt-model" data-model="${esc(id)}">${esc(label)}</button>`;
+      detail = `<p class="flex items-center gap-2 text-mint"><span class="dot bg-mint"></span>Signed in to ChatGPT. Requests count toward your plan.</p>
+        <div class="mt-5 border-t border-line pt-4"><span class="label">Model</span>
+          ${
+            models.chatgpt === null
+              ? `<p class="text-sm text-mist">Loading the models your plan includes…</p>`
+              : `<div class="flex flex-wrap gap-2">${pill("", "Automatic")}${models.chatgpt.map((m) => pill(m.id, m.name)).join("")}</div>
+                 <p class="mt-2 text-xs text-mist">Automatic uses OpenAI's recommended model. Only models that can see your screen are listed. The change applies to your next request.</p>`
+          }</div>`;
+    } else
       detail = `<p class="text-sm text-mist">${c.installed ? "Sign in with your ChatGPT account. Your browser opens OpenAI's sign-in page." : "TellPC downloads OpenAI's official ChatGPT connector once (about 170 MB), then opens OpenAI's sign-in page in your browser."}</p>
         <button class="btn-primary mt-4" data-action="chatgpt" ${busy.chatgpt ? "disabled" : ""}>${busy.chatgpt ? "Waiting for sign-in…" : c.installed ? "Sign in with ChatGPT" : "Set up ChatGPT"}</button>`;
   } else if (draft.provider === "ollama") {
@@ -461,6 +486,11 @@ root.addEventListener("click", async (e) => {
         await api.signInChatGPT();
         await api.chooseAI({ provider: "chatgpt" });
         toast("Signed in to ChatGPT.", "info");
+      });
+    case "chatgpt-model":
+      return run("models", async () => {
+        await api.chooseAI({ provider: "chatgpt", model: t.dataset.model });
+        toast(t.dataset.model ? `ChatGPT will use ${t.textContent.trim()}.` : "ChatGPT will pick the model automatically.", "info");
       });
     case "ollama-models":
       return run("models", async () => {

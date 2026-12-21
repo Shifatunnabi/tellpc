@@ -80,3 +80,27 @@ test("TellPC can widen the apps the agent may open", { skip }, async () => {
   // The AI is told it may ask for other apps.
   assert.match(JSON.stringify(tool), /any other installed app/);
 });
+
+test("TellPC lets the agent press any key, including the Windows key alone", { skip }, async () => {
+  const opensky = await import("../bridge/opensky.mjs");
+  opensky.cli();
+  const { validate, tool } = load("app/commands.js");
+  for (const [said, sent] of [["meta", "meta"], ["Win", "meta"], ["F5", "f5"], ["ctrl+shift+esc", "ctrl+shift+escape"], ["printscreen", "printscreen"]]) {
+    const steps = [{ action: "press", text: said }];
+    validate(steps);
+    assert.equal(steps[0].text, sent, said);
+  }
+  // Opensky's own shortcuts are unchanged, nonsense is still refused.
+  const known = [{ action: "press", text: "primary+c" }];
+  validate(known);
+  assert.equal(known[0].text, "primary+c");
+  assert.throws(() => validate([{ action: "press", text: "ctrl+banana" }]), /Unsupported shortcut/);
+  assert.throws(() => validate([{ action: "press", text: "f5+a" }]), /Unsupported shortcut/);
+  assert.match(JSON.stringify(tool), /winget install/);
+  // Keys Opensky's driver doesn't know are pressed and released through key().
+  const sent = [];
+  const driver = { press: () => { throw Error("Unsupported shortcut"); }, key: (vk, down) => sent.push([vk, down]) };
+  opensky.widenKeys(driver);
+  driver.press("alt+f4");
+  assert.deepEqual(sent, [[18, true], [115, true], [115, false], [18, false]]);
+});

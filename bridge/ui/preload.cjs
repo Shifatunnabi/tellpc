@@ -14,6 +14,7 @@ contextBridge.exposeInMainWorld("tellpc", {
   chooseAI: call("chooseAI"),
   testAI: call("testAI"),
   ollamaModels: call("ollamaModels"),
+  chatgptModels: call("chatgptModels"),
   customModels: call("customModels"),
   installChatGPT: call("installChatGPT"),
   signInChatGPT: call("signInChatGPT"),

@@ -15,8 +15,34 @@ const norm = (s) =>
     .replace(/[^a-z0-9]+/g, " ")
     .trim();
 
-function startApps() {
-  if (Date.now() - cache.at < FRESH_FOR && cache.apps.length) return cache.apps;
+// Program names people (and models) use for apps listed under another name.
+const ALIASES = {
+  mspaint: "paint",
+  "ms paint": "paint",
+  cmd: "command prompt",
+  "cmd exe": "command prompt",
+  powershell: "windows powershell",
+  pwsh: "powershell 7",
+  "windows terminal": "terminal",
+  wt: "terminal",
+  explorer: "file explorer",
+  "windows explorer": "file explorer",
+  winword: "word",
+  "ms word": "word",
+  "ms excel": "excel",
+  powerpnt: "powerpoint",
+  "ms powerpoint": "powerpoint",
+  calc: "calculator",
+  control: "control panel",
+  taskmgr: "task manager",
+  "app store": "store",
+  "windows store": "store",
+  snip: "snipping tool",
+  "snipping": "snipping tool",
+};
+
+function startApps(fresh = false) {
+  if (!fresh && Date.now() - cache.at < FRESH_FOR && cache.apps.length) return cache.apps;
   try {
     const out = execFileSync(
       "powershell.exe",
@@ -36,18 +62,29 @@ function startApps() {
   return cache.apps;
 }
 
-// The best Start menu match for a spoken or typed app name, or null.
+// The best Start menu match for a spoken or typed app name, or null. Among
+// equally good matches the shortest name wins ("powershell" is Windows
+// PowerShell, not "Developer PowerShell for VS 2019").
 export function findApp(name) {
-  const want = norm(name);
+  let want = norm(name);
   if (!want || want.length < 2) return null;
-  const apps = startApps();
-  return (
-    apps.find((a) => a.key === want) ||
-    apps.find((a) => a.key.startsWith(want + " ") || a.key.startsWith(want)) ||
-    apps.find((a) => a.key.split(" ").includes(want)) ||
-    (want.length >= 4 ? apps.find((a) => a.key.includes(want)) : null) ||
-    null
-  );
+  want = ALIASES[want] || want;
+  const best = (apps) => {
+    const tiers = [
+      (a) => a.key === want,
+      (a) => a.key.startsWith(want + " "),
+      (a) => a.key.startsWith(want),
+      (a) => a.key.split(" ").includes(want),
+      (a) => want.length >= 4 && a.key.includes(want),
+    ];
+    for (const test of tiers) {
+      const found = apps.filter(test).sort((a, b) => a.key.length - b.key.length)[0];
+      if (found) return found;
+    }
+    return null;
+  };
+  // Not found: the app may have just been installed, so read the list again.
+  return best(startApps()) || (Date.now() - cache.at > 5000 ? best(startApps(true)) : null);
 }
 
 // Warm the list in the background so the first request isn't slowed down.

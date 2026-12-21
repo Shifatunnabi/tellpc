@@ -34,11 +34,11 @@ No remote desktop to squint at. No mouse to drag with your thumb. **You say what
 ## Why TellPC
 
 - **Talk or type.** Hold the microphone and speak, and a live voice meter shows it's listening; let go and it's sent. Or just type. Either way it's one sentence, not a hundred taps.
-- **Any app on your PC.** "Open PowerPoint", "open GitHub Desktop": TellPC finds any app in your Start menu, not just a built-in list.
+- **Any app on your PC.** "Open Paint", "open GitHub Desktop": TellPC finds any app in your Start menu, not just a built-in list, and can press any key or shortcut, the Windows key included. Missing an app? Ask it to install one: it uses Windows' own installer (winget) in Terminal, and asks you on your phone first.
 - **It asks when it matters.** Anything that could send, pay, delete, run a command, move or agree to something waits for **your Allow** on the phone. Everything else just runs.
 - **You can always stop it.** Tap **Stop** on your phone. At the PC, a banner shows while TellPC works, moving the mouse pauses it, and one switch turns remote control off.
 - **Encrypted end to end.** Your phone and PC share a key nobody else has, including the relay in the middle.
-- **Your AI, your choice.** Use the **ChatGPT plan** you already pay for, or keep everything on your PC with a **local model** (Ollama, LM Studio and other OpenAI-compatible servers).
+- **Your AI, your choice.** Use the **ChatGPT plan** you already pay for, and pick which ChatGPT model it uses, or keep everything on your PC with a **local model** (Ollama, LM Studio and other OpenAI-compatible servers).
 - **Nothing to install on the phone.** It's a web app: scan a QR code, add it to your home screen, done. One phone can control several PCs: the app opens on **Which PC?** so you always choose which one you're talking to, and its built-in scanner adds the next PC without leaving the app.
 - **You can see who's driving.** While a request runs, TellPC's own animated pointer replaces the normal one and glides to wherever the agent is working: thinking, moving, clicking, typing, and an amber "waiting for you" when it needs your Allow.
 - **Free and open source.** MIT licensed, no account, no subscription.
@@ -66,7 +66,7 @@ Your own cursor comes back the moment the request ends, and moving your mouse du
 
 1. **Install TellPC on your PC.** [Download the installer](https://github.com/Shifatunnabi/tellpc/releases/latest) (Windows 10/11, 64-bit).
    > The installer isn't code-signed yet. If Windows shows *"Windows protected your PC"*, choose **More info → Run anyway**.
-2. **Choose your AI.** Sign in with ChatGPT, or pick a local model. TellPC tests the connection for you.
+2. **Choose your AI.** Sign in with ChatGPT (and choose a model, or leave it on Automatic), or pick a local model. TellPC tests the connection for you.
 3. **Pair your phone.** Point your phone's camera at the QR code and tap the link, or, once the app is on your phone, tap **Add a PC** to scan with its own camera. Then click **Allow** on the PC.
 
 That's it. TellPC lives in the tray, updates itself, and can start with Windows (Settings → Start with Windows).

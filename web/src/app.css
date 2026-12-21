@@ -10,3 +10,9 @@
   -webkit-user-select: none;
   -webkit-touch-callout: none;
 }
+
+/* The session screen fills exactly the visible area, above the keyboard. */
+.app-frame {
+  height: var(--app-h, 100dvh);
+  transform: translateY(var(--app-top, 0px));
+}
