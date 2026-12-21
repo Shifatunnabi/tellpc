@@ -139,7 +139,9 @@ async function boot() {
       toast(e.message, "error");
     }
   }
-  show(pcs.length === 1 ? "session" : "home", pcs.length === 1 ? pcs[0].id : null);
+  // A fresh start (the app was closed or swiped away) always begins on
+  // "Which PC?", so you choose which computer you're talking to.
+  show("home", null);
 }
 
 function refreshPresence() {
@@ -322,6 +324,8 @@ const ICONS = {
   refresh: "M21 12a9 9 0 11-3-6.7L21 8M21 3v5h-5",
   trash: "M3 6h18M8 6V4h8v2M6 6l1 15h10l1-15",
   eraser: "M20 20H9L4 15l10-10 7 7-8 8M14 5l5 5",
+  scan: "M4 8V5a1 1 0 011-1h3M16 4h3a1 1 0 011 1v3M20 16v3a1 1 0 01-1 1h-3M8 20H5a1 1 0 01-1-1v-3M7 12h10",
+  close: "M6 6l12 12M18 6L6 18",
 };
 const icon = (name, cls = "h-5 w-5") =>
   `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${name === "more" ? 3 : 1.8}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICONS[name]}"/></svg>`;
@@ -415,7 +419,8 @@ function homeView() {
         .join("")
     : `<div class="card p-6 text-center"><div class="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-violet/15 text-violet ring-1 ring-violet/30">${icon("monitor", "h-6 w-6")}</div>
         <p class="mt-3 font-semibold">No PCs yet</p>
-        <p class="mt-1 text-sm text-mist">Install TellPC on your PC, choose <b class="text-white">Pair a phone</b>, and scan the code with this phone's camera.</p></div>`;
+        <p class="mt-1 text-sm text-mist">Install TellPC on your PC and choose <b class="text-white">Pair a phone</b>. Then scan the code it shows.</p>
+        <button class="btn-primary mt-4 inline-flex items-center gap-2" data-action="scan">${icon("scan")}Scan pairing code</button></div>`;
   return `<div class="flex min-h-[100dvh] flex-col">${topbar(
     `${logo}<div class="text-lg font-semibold">Tell<span class="text-violet">PC</span></div>`,
     iconButton("settings", "settings", "Settings"),
@@ -424,8 +429,9 @@ function homeView() {
       <div class="flex items-end justify-between"><div><p class="kicker">Your PCs</p><h1 class="mt-1 text-2xl font-semibold">Which PC?</h1></div>
       ${relayState === "online" ? "" : `<span class="pill-off"><span class="dot bg-mist pulse"></span>Connecting</span>`}</div>
       ${cards}
-      <div class="card mt-2 flex items-start gap-3 p-4 text-sm text-mist"><span class="mt-0.5 text-violet">${icon("plus")}</span>
-        <div><b class="text-white">Add a PC:</b> open TellPC on that PC, choose Pair a phone, and scan the code with your camera.</div></div>
+      <button class="card mt-2 flex w-full items-center gap-3 p-4 text-left text-sm text-mist transition active:scale-[0.99]" data-action="scan">
+        <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-violet/15 text-violet ring-1 ring-violet/30">${icon("scan")}</span>
+        <div><b class="text-white">Add a PC</b><div>Open TellPC on that PC, choose Pair a phone, then tap here to scan its code.</div></div></button>
     </main></div>`;
 }
 
@@ -576,11 +582,42 @@ let recognition = null;
 let finalText = "";
 let cancelled = false;
 
-function startListening() {
+// Phones let only one thing use the microphone at a time: if the voice meter
+// opened its own microphone stream, speech recognition would hear nothing.
+// Desktop Chrome can share one stream between them (start(track)); on phones
+// the meter follows the recognizer's own sound and speech events instead.
+const ua = navigator.userAgent;
+const SHARED_TRACK = !/Android|iPhone|iPad|Mobile/i.test(ua) && Number((ua.match(/Chrome\/(\d+)/) || [])[1]) >= 133;
+
+async function micReady() {
+  // The first time, ask for the microphone on its own: the permission prompt
+  // would otherwise interrupt the hold and lose what was said.
+  try {
+    const state = (await navigator.permissions?.query({ name: "microphone" }))?.state;
+    if (state !== "prompt") return true;
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    stream.getTracks().forEach((t) => t.stop());
+    toast("Microphone is on. Hold the button and speak.");
+    return false;
+  } catch (e) {
+    if (e?.name === "NotAllowedError") {
+      toast("Allow the microphone for this page to use voice.", "error");
+      return false;
+    }
+    return true; // no Permissions API (older Safari): let the recognizer ask
+  }
+}
+
+async function startListening() {
   if (!Recognition) return toast("Voice needs Chrome on Android or Safari on iPhone. You can still type.", "error");
   if (listening || !current) return;
   if (liveOf(current).busy) return toast("Your PC is still working. Wait, or tap Stop.");
-  listening = true;
+  listening = true; // set before any await, so a quick release is still seen
+  released = false;
+  if (!(await micReady())) {
+    listening = false;
+    return render();
+  }
   heard = "";
   finalText = "";
   cancelled = false;
@@ -593,14 +630,21 @@ function startListening() {
     let interim = "";
     finalText = "";
     for (const r of e.results) (r.isFinal ? (finalText += r[0].transcript) : (interim += r[0].transcript));
-    heard = (finalText + " " + interim).trim();
+    const next = (finalText + " " + interim).trim();
+    if (meter && !meter.analyser) meter.boost = Math.min(1, meter.boost + 0.08 * Math.max(1, next.length - heard.length));
+    heard = next;
     render();
   };
+  recognition.onsoundstart = recognition.onspeechstart = () => meter && (meter.speaking = true);
+  recognition.onsoundend = recognition.onspeechend = () => meter && (meter.speaking = false);
   recognition.onerror = (e) => {
     cancelled = true; // the error message is enough; don't also say "didn't catch that"
     if (e.error === "not-allowed" || e.error === "service-not-allowed")
       toast("Allow the microphone for this page to use voice.", "error");
+    else if (e.error === "audio-capture") toast("Another app is using the microphone. Close it and try again.", "error");
+    else if (e.error === "network") toast("Voice needs an internet connection on your phone.", "error");
     else if (e.error !== "aborted" && e.error !== "no-speech") toast("Voice stopped: " + e.error, "error");
+    else if (e.error === "no-speech") toast("Didn't hear anything. Hold the button while you speak.");
   };
   recognition.onend = () => {
     stopMeter();
@@ -613,47 +657,63 @@ function startListening() {
     if (text) ask(text);
     else toast("Didn't catch that. Hold the button while you speak.");
   };
-  try {
-    recognition.start();
-  } catch {
-    listening = false;
-  }
-  render();
-  if (listening) startMeter();
-}
-
-// The meter: a scrolling row of dots whose height follows how loud you are.
-// Silence draws a flat line of dots. Only the level is measured here; the
-// audio isn't stored or sent anywhere.
-const BARS = 36;
-let levels = new Array(BARS).fill(0);
-let meter = null; // { stream, context, analyser, data, frame }
-
-async function startMeter() {
   levels = new Array(BARS).fill(0);
   try {
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
-    if (!listening) return stream.getTracks().forEach((t) => t.stop());
-    const context = new AudioContext();
-    const analyser = context.createAnalyser();
-    analyser.fftSize = 1024;
-    context.createMediaStreamSource(stream).connect(analyser);
-    meter = { stream, context, analyser, data: new Float32Array(analyser.fftSize), frame: 0, smooth: 0 };
+    const track = SHARED_TRACK ? await openMeterStream() : null;
+    if (!meter) meter = { speaking: false, boost: 0, smooth: 0, frame: 0 };
+    track ? recognition.start(track) : recognition.start();
   } catch {
-    meter = null; // the waveform stays flat; speech recognition still works
+    stopMeter();
+    try {
+      recognition.start();
+      meter = { speaking: false, boost: 0, smooth: 0, frame: 0 };
+    } catch {
+      listening = false;
+      recognition = null;
+      return render();
+    }
   }
+  render();
   drawMeter();
+  if (released) stopListening(); // let go while the microphone was starting
+}
+
+// The meter: a scrolling row of dots whose height follows your voice.
+// Silence draws a flat line of dots. Nothing here is stored or sent.
+const BARS = 36;
+let levels = new Array(BARS).fill(0);
+let meter = null; // { stream?, context?, analyser?, data?, speaking, boost, smooth, frame }
+let released = false;
+
+async function openMeterStream() {
+  const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+  const context = new AudioContext();
+  const analyser = context.createAnalyser();
+  analyser.fftSize = 1024;
+  context.createMediaStreamSource(stream).connect(analyser);
+  meter = { stream, context, analyser, data: new Float32Array(analyser.fftSize), speaking: false, boost: 0, smooth: 0, frame: 0 };
+  return stream.getAudioTracks()[0];
 }
 
 function drawMeter() {
   if (!listening) return;
   if (meter) {
-    meter.analyser.getFloatTimeDomainData(meter.data);
-    let sum = 0;
-    for (const v of meter.data) sum += v * v;
-    const rms = Math.sqrt(sum / meter.data.length);
-    // Speech sits around 0.01–0.2 RMS; map it onto 0–1 with a gentle curve.
-    const level = Math.min(1, Math.max(0, (Math.log10(rms + 1e-4) + 2.6) / 2));
+    let level;
+    if (meter.analyser) {
+      meter.analyser.getFloatTimeDomainData(meter.data);
+      let sum = 0;
+      for (const v of meter.data) sum += v * v;
+      const rms = Math.sqrt(sum / meter.data.length);
+      // Speech sits around 0.01–0.2 RMS; map it onto 0–1 with a gentle curve.
+      level = Math.min(1, Math.max(0, (Math.log10(rms + 1e-4) + 2.6) / 2));
+    } else {
+      // Phones: follow the recognizer. Flat until it hears sound, livelier
+      // as words arrive, settling back down when you pause.
+      meter.boost *= 0.94;
+      const t = performance.now() / 1000;
+      const wobble = 0.5 + 0.5 * Math.sin(t * 9.1) * Math.sin(t * 3.7 + 1);
+      level = meter.speaking ? Math.min(1, 0.18 + 0.35 * wobble + 0.5 * meter.boost) : 0.6 * meter.boost * wobble;
+    }
     meter.smooth = meter.smooth * 0.6 + level * 0.4;
     if (++meter.frame % 3 === 0) levels = [...levels.slice(1), meter.smooth];
   }
@@ -685,13 +745,17 @@ function drawMeter() {
 }
 
 function stopMeter() {
-  meter?.stream.getTracks().forEach((t) => t.stop());
-  meter?.context.close().catch(() => {});
+  meter?.stream?.getTracks().forEach((t) => t.stop());
+  meter?.context?.close().catch(() => {});
   meter = null;
 }
 
 function stopListening(cancel = false) {
-  if (!listening || !recognition) return;
+  if (!listening) return;
+  if (!recognition) {
+    released = true; // still starting: stop as soon as it has
+    return;
+  }
   cancelled = cancel;
   recognition.stop();
 }
@@ -701,9 +765,109 @@ root.addEventListener("pointerdown", (e) => {
   e.preventDefault();
   startListening();
 });
-for (const type of ["pointerup", "pointercancel"])
-  window.addEventListener(type, (e) => listening && stopListening(type === "pointercancel"));
+// Letting go anywhere sends. A cancelled touch (the page scrolled, or a
+// system prompt appeared) still sends what was heard rather than losing it.
+for (const type of ["pointerup", "pointercancel", "touchend", "touchcancel"])
+  window.addEventListener(type, () => listening && stopListening(), { capture: true });
 root.addEventListener("contextmenu", (e) => e.target.closest("[data-mic]") && e.preventDefault());
+
+// ---------- scanning a pairing code ----------
+// The camera view lives outside the redrawn page, so presence updates never
+// interrupt it. Frames are read on the phone and never leave it.
+
+let scanner = null; // { el, stream, detector, timer, canvas }
+
+async function openScanner() {
+  if (scanner) return;
+  if (!navigator.mediaDevices?.getUserMedia) return toast("This browser can't use the camera. Scan the code with your camera app instead.", "error");
+  const el = document.createElement("div");
+  el.className = "fixed inset-0 z-50 flex flex-col bg-ink";
+  el.innerHTML = `
+    <div class="flex items-center gap-3 px-4 pb-3 pt-[max(12px,env(safe-area-inset-top))]">
+      <div class="font-semibold">Scan pairing code</div>
+      <button class="ml-auto grid h-10 w-10 place-items-center rounded-xl text-mist ring-1 ring-white/10" data-scan-close aria-label="Close">${icon("close")}</button></div>
+    <div class="relative flex-1 overflow-hidden">
+      <video class="absolute inset-0 h-full w-full object-cover" playsinline muted autoplay></video>
+      <div class="absolute inset-0 grid place-items-center">
+        <div class="scan-frame aspect-square w-2/3 max-w-xs rounded-3xl ring-2 ring-white/90"></div></div></div>
+    <p class="px-6 pb-[max(20px,env(safe-area-inset-bottom))] pt-4 text-center text-sm text-mist" data-scan-hint>Point your camera at the code on your PC's TellPC window.</p>`;
+  document.body.append(el);
+  scanner = { el, stream: null, detector: null, timer: 0, canvas: document.createElement("canvas") };
+  el.querySelector("[data-scan-close]").addEventListener("click", closeScanner);
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false });
+    if (!scanner) return stream.getTracks().forEach((t) => t.stop());
+    scanner.stream = stream;
+    const video = el.querySelector("video");
+    video.srcObject = stream;
+    await video.play().catch(() => {});
+    scanner.detector = await qrDetector();
+    scanFrame();
+  } catch (e) {
+    closeScanner();
+    toast(e?.name === "NotAllowedError" ? "Allow the camera for this page to scan the code." : "Couldn't start the camera. Scan the code with your camera app instead.", "error");
+  }
+}
+
+// The browser's own QR reader where there is one (Chrome on Android), and
+// the bundled jsQR where there isn't (Safari on iPhone).
+async function qrDetector() {
+  try {
+    if ("BarcodeDetector" in window && (await BarcodeDetector.getSupportedFormats()).includes("qr_code")) {
+      const detector = new BarcodeDetector({ formats: ["qr_code"] });
+      return async (video) => (await detector.detect(video))[0]?.rawValue;
+    }
+  } catch {}
+  if (!window.jsQR)
+    await new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      script.src = "/app/vendor/jsQR.js";
+      script.onload = resolve;
+      script.onerror = reject;
+      document.head.append(script);
+    });
+  return (video) => {
+    const { canvas } = scanner;
+    const scale = Math.min(1, 720 / Math.max(video.videoWidth, video.videoHeight));
+    canvas.width = Math.round(video.videoWidth * scale);
+    canvas.height = Math.round(video.videoHeight * scale);
+    if (!canvas.width) return null;
+    const g = canvas.getContext("2d", { willReadFrequently: true });
+    g.drawImage(video, 0, 0, canvas.width, canvas.height);
+    const img = g.getImageData(0, 0, canvas.width, canvas.height);
+    return window.jsQR(img.data, img.width, img.height, { inversionAttempts: "dontInvert" })?.data;
+  };
+}
+
+async function scanFrame() {
+  if (!scanner) return;
+  const video = scanner.el.querySelector("video");
+  let text = null;
+  if (video.readyState >= 2) text = await Promise.resolve(scanner.detector(video)).catch(() => null);
+  if (!scanner) return;
+  if (text) {
+    const at = text.indexOf("#p=");
+    let link = null;
+    try {
+      if (at >= 0) link = readPairLink(text.slice(at + 3));
+    } catch {}
+    if (link) {
+      navigator.vibrate?.(30);
+      closeScanner();
+      return startPair(link);
+    }
+    scanner.el.querySelector("[data-scan-hint]").textContent = "That isn't a TellPC pairing code. Open TellPC on your PC and choose Pair a phone.";
+  }
+  scanner.timer = setTimeout(scanFrame, 180);
+}
+
+function closeScanner() {
+  if (!scanner) return;
+  clearTimeout(scanner.timer);
+  scanner.stream?.getTracks().forEach((t) => t.stop());
+  scanner.el.remove();
+  scanner = null;
+}
 
 // ---------- actions ----------
 
@@ -743,6 +907,9 @@ root.addEventListener("click", async (e) => {
       return show("session", id);
     case "home":
       return show("home");
+    case "scan":
+      openScanner();
+      break;
     case "settings":
       return show("settings");
     case "menu":

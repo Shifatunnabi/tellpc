@@ -19,4 +19,8 @@ for (const [input, output] of [
   fs.copyFileSync(font, path.join(fonts, "inter.woff2"));
   execFileSync(process.execPath, [tailwind, "-i", input, "-o", output, "--minify"], { cwd: root, stdio: "inherit" });
 }
+// The QR reader the phone app loads when the browser has none of its own
+// (Safari on iPhone). Served from our own origin like everything else.
+fs.mkdirSync(path.join(root, "web", "vendor"), { recursive: true });
+fs.copyFileSync(path.join(root, "node_modules", "jsqr", "dist", "jsQR.js"), path.join(root, "web", "vendor", "jsQR.js"));
 console.log("Desktop and phone styles built");

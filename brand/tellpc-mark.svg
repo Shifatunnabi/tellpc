@@ -1,7 +1,33 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="-3.5 -6.5 45.5 41.5">
-  <path d="M0 0L31 14.5L19 18.5L15 31Z" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="0.7" stroke-linejoin="round"/>
-  <g fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round">
-    <path d="M24 3.5a8 8 0 0 1 8 8" opacity="0.9"/>
-    <path d="M25-2a12.5 12.5 0 0 1 12.5 12.5" opacity="0.75"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-4.35 -7.2 47.05 42.55">
+  <defs>
+    <linearGradient id="tp-mark-face" x1="3" y1="1" x2="24" y2="30" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFFFFF"/>
+      <stop offset=".32" stop-color="#FFFFFF"/>
+      <stop offset=".73" stop-color="#E9E6FF"/>
+      <stop offset="1" stop-color="#D9D4FF"/>
+    </linearGradient>
+    <linearGradient id="tp-mark-bevel" x1="18" y1="15" x2="22" y2="30" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#E9E6FF"/>
+      <stop offset="1" stop-color="#C8C0F4"/>
+    </linearGradient>
+    <linearGradient id="tp-mark-signal" x1="25" y1="-2" x2="37.5" y2="12" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#D9D4FF"/>
+    </linearGradient>
+    <filter id="tp-mark-lift" x="-25%" y="-25%" width="160%" height="170%" color-interpolation-filters="sRGB">
+      <feDropShadow dx=".5" dy=".85" stdDeviation=".7" flood-color="#201263" flood-opacity=".35"/>
+    </filter>
+    <filter id="tp-mark-signal-lift" x="-35%" y="-35%" width="180%" height="190%" color-interpolation-filters="sRGB">
+      <feDropShadow dx=".25" dy=".45" stdDeviation=".4" flood-color="#201263" flood-opacity=".24"/>
+    </filter>
+  </defs>
+  <g filter="url(#tp-mark-lift)">
+    <path d="M0 0L31 14.5L19 18.5L15 31Z" fill="url(#tp-mark-face)" stroke="url(#tp-mark-face)" stroke-width=".7" stroke-linejoin="round"/>
+    <path d="M31 14.5L19 18.5L15 31L14.6 26.6L17.6 16.8Z" fill="url(#tp-mark-bevel)"/>
+    <path d="M2.5 2.7L26 14L17.6 16.8" fill="none" stroke="#FFFFFF" stroke-width=".55" stroke-linecap="round" stroke-linejoin="round" opacity=".92"/>
+  </g>
+  <g fill="none" stroke="url(#tp-mark-signal)" stroke-width="2.4" stroke-linecap="round" filter="url(#tp-mark-signal-lift)">
+    <path d="M24 3.5a8 8 0 0 1 8 8" opacity=".9"/>
+    <path d="M25-2a12.5 12.5 0 0 1 12.5 12.5" opacity=".75"/>
   </g>
 </svg>

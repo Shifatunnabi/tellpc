@@ -26,7 +26,7 @@ fs.writeFileSync(
   X-Content-Type-Options: nosniff
   Referrer-Policy: no-referrer
   Cross-Origin-Opener-Policy: same-origin
-  Permissions-Policy: camera=(), geolocation=(), microphone=(self)
+  Permissions-Policy: camera=(self), geolocation=(), microphone=(self)
   Cache-Control: no-cache
 `,
 );
