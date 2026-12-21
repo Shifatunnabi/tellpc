@@ -100,3 +100,10 @@
     animation: none;
   }
 }
+
+/* Hero on phones: one device at a time. The phone shows the request, the
+   PC window takes its place while the agent works, then the phone returns
+   (site/main.js). */
+@media (max-width: 639px) {
+  #pc { display: block; left: calc(50% - 150px); right: auto; top: 90px; width: 300px; opacity: 0; z-index: 20; }
+}

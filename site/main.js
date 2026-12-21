@@ -44,42 +44,81 @@ if (!gsap || reduced) {
   heroScene();
 }
 
-// The looping story: type a request, send it, the PC works, the phone asks,
-// you tap Allow, it's done.
+// The looping story: hold the mic and say a request, it's sent, the PC
+// works, the phone asks, you tap Allow, it's done. On phones only one device
+// shows at a time: the phone, then the PC in its place, then the phone again.
 function heroScene() {
+  const mm = gsap.matchMedia();
+  mm.add({ small: "(max-width: 639px)", big: "(min-width: 640px)" }, (ctx) => heroTimeline(ctx.conditions.small));
+}
+
+function heroTimeline(small) {
   const request = "Find the March invoice and email it to Sam";
-  const typed = document.getElementById("typed");
-  const caret = document.getElementById("caret");
+  const words = request.split(" ");
+  const heard = document.getElementById("heard");
   const state = document.getElementById("ph-state");
+  const bars = gsap.utils.toArray("#wave span");
   const rows = gsap.utils.toArray(".pc-row");
   const steps = gsap.utils.toArray(".m-step");
-  const typing = { n: 0 };
+  const voice = { on: false, n: 0 };
 
-  gsap.to(caret, { opacity: 0, repeat: -1, yoyo: true, duration: 0.5, ease: "steps(1)" });
+  // The voice meter: flat dots when quiet, taller bars while speaking.
+  const meter = () => {
+    const t = performance.now() / 1000;
+    bars.forEach((b, i) => {
+      const age = (bars.length - 1 - i) * 0.07;
+      const level = voice.on ? Math.abs(Math.sin((t - age) * 9.7) * Math.sin((t - age) * 3.3 + 1)) : 0;
+      b.style.height = Math.max(3, level * 26) + "px";
+      b.style.opacity = 0.45 + 0.55 * (i / bars.length);
+    });
+  };
+  gsap.ticker.add(meter);
+
+  const swap = (from, to) =>
+    gsap.timeline()
+      .to(from, { opacity: 0, scale: 0.94, duration: 0.35, ease: "power2.in" })
+      .fromTo(to, { opacity: 0, scale: 0.94 }, { opacity: 1, scale: 1, duration: 0.45, ease: "power3.out" });
 
   const tl = gsap.timeline({ repeat: -1, repeatDelay: 1.2, delay: 1.4 });
-  tl.set(["#m-you", ...steps, "#m-ask", "#m-done", "#pc-banner", "#pc-pointer", "#packet"], { opacity: 0, y: 0 })
+  tl.set(["#m-you", ...steps, "#m-ask", "#m-done", "#pc-banner", "#pc-pointer", "#packet", "#listen"], { opacity: 0, y: 0 })
     .set(rows, { backgroundColor: "rgba(255,255,255,0)", color: "#a1a0b8" })
-    .set(typing, { n: 0 })
+    .set(voice, { on: false, n: 0 })
     .call(() => {
-      typed.textContent = "";
+      heard.textContent = "";
       state.textContent = "Online";
+    });
+  if (small) tl.set("#phone", { opacity: 1, scale: 1 }).set("#pc", { opacity: 0 });
+
+  // 1. Hold the mic and speak.
+  tl.fromTo("#mic-tap", { opacity: 0.9, scale: 0.6 }, { opacity: 0.6, scale: 1, duration: 0.25 })
+    .to("#mic", { scale: 1.1, duration: 0.25 }, "<")
+    .fromTo("#listen", { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.3, ease: "power2.out" }, "<")
+    .call(() => {
+      voice.on = true;
+      heard.textContent = "Start speaking…";
     })
-    // 1. Type the request.
-    .to(typing, {
-      n: request.length,
-      duration: 2.2,
+    .to(voice, {
+      n: words.length,
+      duration: 2.6,
       ease: "none",
-      onUpdate: () => (typed.textContent = request.slice(0, Math.round(typing.n))),
+      delay: 0.3,
+      onUpdate: () => {
+        const n = Math.round(voice.n);
+        if (n) heard.textContent = words.slice(0, n).join(" ");
+      },
     })
-    // 2. Send it: the bubble pops up, a sealed packet crosses to the PC.
-    .call(() => (typed.textContent = ""))
+    // 2. Let go: it's sent.
+    .call(() => (voice.on = false))
+    .to("#mic-tap", { opacity: 0, duration: 0.2 }, "+=0.2")
+    .to("#mic", { scale: 1, duration: 0.2 }, "<")
+    .to("#listen", { opacity: 0, y: 6, duration: 0.25 }, "<")
     .fromTo("#m-you", { opacity: 0, y: 12, scale: 0.96 }, { opacity: 1, y: 0, scale: 1, duration: 0.4, ease: "back.out(1.6)" })
-    .call(() => (state.textContent = "Working…"))
-    .fromTo("#packet", { opacity: 0, left: "0%" }, { opacity: 1, left: "100%", duration: 0.8, ease: "power2.inOut" }, "<")
-    .to("#packet", { opacity: 0, duration: 0.2 })
-    .to("#pc-banner", { opacity: 1, duration: 0.3 }, "<")
-    // 3. The PC works, step by step, mirrored on the phone.
+    .call(() => (state.textContent = "Working…"));
+  if (small) tl.add(swap("#phone", "#pc"), "+=0.5");
+  else tl.fromTo("#packet", { opacity: 0, left: "0%" }, { opacity: 1, left: "100%", duration: 0.8, ease: "power2.inOut" }, "<").to("#packet", { opacity: 0, duration: 0.2 });
+
+  // 3. The PC works, step by step, mirrored on the phone.
+  tl.to("#pc-banner", { opacity: 1, duration: 0.3 }, "<")
     .fromTo(steps[0], { opacity: 0, y: 6 }, { opacity: 1, y: 0, duration: 0.3 })
     .to("#pc-pointer", { opacity: 1, duration: 0.2 }, "<")
     .fromTo("#pc-pointer", { x: 140, y: 60 }, { x: 0, y: 0, duration: 0.6, ease: "power2.inOut" }, "<")
@@ -89,9 +128,11 @@ function heroScene() {
     .to(rows[1], { backgroundColor: "rgba(124,108,255,0.18)", color: "#fff", duration: 0.2 })
     .fromTo(steps[2], { opacity: 0, y: 6 }, { opacity: 1, y: 0, duration: 0.3 }, "<")
     .to("#pc-pointer", { y: 60, duration: 0.5, ease: "power2.inOut" }, "+=0.3")
-    .to(rows[2], { backgroundColor: "rgba(245,177,76,0.15)", color: "#fff", duration: 0.2 })
-    // 4. It would send an email, so it asks.
-    .fromTo("#m-ask", { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.45, ease: "back.out(1.4)" })
+    .to(rows[2], { backgroundColor: "rgba(245,177,76,0.15)", color: "#fff", duration: 0.2 });
+  if (small) tl.add(swap("#pc", "#phone"), "+=0.6");
+
+  // 4. It would send an email, so it asks.
+  tl.fromTo("#m-ask", { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.45, ease: "back.out(1.4)" })
     .call(() => (state.textContent = "Waiting for you"))
     .to("#allow", { scale: 1.06, duration: 0.25, yoyo: true, repeat: 3 }, "+=0.5")
     // 5. Tap Allow.
@@ -104,4 +145,6 @@ function heroScene() {
     .to(["#pc-banner", "#pc-pointer"], { opacity: 0, duration: 0.4 }, "<")
     .to({}, { duration: 2.6 })
     .to(["#m-you", ...steps, "#m-ask", "#m-done"], { opacity: 0, y: -8, duration: 0.4, stagger: 0.03 });
+
+  return () => gsap.ticker.remove(meter);
 }

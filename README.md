@@ -31,6 +31,10 @@ Your PC opens the folder, finds the file, writes the email, and stops to ask bef
 
 No remote desktop to squint at. No mouse to drag with your thumb. **You say what you want; your PC does it.**
 
+<p align="center">
+  <img src="media/videos/tellpc-hero.gif" width="720" alt="Animation: a request is spoken on the phone, the PC does the work, the phone asks for approval and shows the result">
+</p>
+
 ## Why TellPC
 
 - **Talk or type.** Hold the microphone and speak, and a live voice meter shows it's listening; let go and it's sent. Or just type. Either way it's one sentence, not a hundred taps.
@@ -47,9 +51,9 @@ No remote desktop to squint at. No mouse to drag with your thumb. **You say what
 
 <table>
   <tr>
-    <td width="33%"><a href="media/videos/tellpc-paint.mp4"><img src="media/videos/tellpc-paint.jpg" alt="Voice, from anywhere: TellPC opens Paint and draws a smiley face"></a></td>
-    <td width="33%"><a href="media/videos/tellpc-email.mp4"><img src="media/videos/tellpc-email.jpg" alt="You approve what matters: TellPC waits for your Allow before sending an email"></a></td>
-    <td width="33%"><a href="media/videos/tellpc-install.mp4"><img src="media/videos/tellpc-install.jpg" alt="Any app, even new ones: TellPC installs VLC with winget after you allow it"></a></td>
+    <td width="33%"><a href="media/videos/tellpc-paint.mp4"><img src="media/videos/tellpc-paint.gif" alt="Voice, from anywhere: TellPC opens Paint and draws a smiley face"></a></td>
+    <td width="33%"><a href="media/videos/tellpc-email.mp4"><img src="media/videos/tellpc-email.gif" alt="You approve what matters: TellPC waits for your Allow before sending an email"></a></td>
+    <td width="33%"><a href="media/videos/tellpc-install.mp4"><img src="media/videos/tellpc-install.gif" alt="Any app, even new ones: TellPC installs VLC with winget after you allow it"></a></td>
   </tr>
   <tr>
     <td><b>Voice, from anywhere</b><br>Hold the mic and say it. The agent opens Paint and draws it.</td>
@@ -58,7 +62,7 @@ No remote desktop to squint at. No mouse to drag with your thumb. **You say what
   </tr>
 </table>
 
-Click a picture to play it, or watch them all on the [TellPC website](https://tellpc.shifatdev.workers.dev/#demo). The videos are animations of the real app, made with [`media/demo.html`](media/demo.html) (`node media/render.mjs` records them).
+Click one to open the full-size video, or watch them on the [TellPC website](https://tellpc.shifatdev.workers.dev/#demo). The videos are animations of the real app, made with [`media/demo.html`](media/demo.html) (`node media/render.mjs` records them, and `node media/record-hero.mjs` records the animation at the top).
 
 ## The TellPC pointer
 

@@ -48,16 +48,16 @@
 
     <main id="top" class="relative z-10">
       <!-- Hero -->
-      <section class="mx-auto grid max-w-6xl items-center gap-14 px-6 pb-20 pt-16 lg:grid-cols-[1.05fr_1fr] lg:pt-24">
+      <section class="hero-sec mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)] items-center gap-10 px-6 pb-20 pt-8 sm:gap-14 sm:pt-16 lg:grid-cols-[1.05fr_1fr] lg:pt-5">
         <div>
           <a href="#how" class="hero-in inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-[13px] text-mist glass">
             <span class="relative flex h-2 w-2"><span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-mint opacity-60"></span><span class="relative inline-flex h-2 w-2 rounded-full bg-mint"></span></span>
             Free &amp; open source · Windows · any phone
           </a>
-          <h1 class="hero-in mt-6 text-5xl font-semibold leading-[1.02] tracking-[-0.035em] sm:text-6xl lg:text-7xl">
+          <h1 class="hero-title hero-in mt-6 text-5xl font-semibold leading-[1.02] tracking-[-0.035em] sm:text-6xl lg:text-7xl">
             Your PC,<br /><span class="text-gradient">from your pocket.</span>
           </h1>
-          <p class="hero-in mt-6 max-w-xl text-lg leading-relaxed text-mist sm:text-xl">
+          <p class="hero-text hero-in mt-6 max-w-xl text-lg leading-relaxed text-mist sm:text-xl">
             Control your computer from anywhere using voice or text commands from your phone. Your AI agent on your PC opens the apps, finds the files and does the clicking, and asks you before anything important.
           </p>
           <div class="hero-in mt-9 flex flex-wrap gap-3">
@@ -78,11 +78,11 @@
         </div>
 
         <!-- Animated scene: phone → encrypted beam → PC -->
-        <div class="relative mx-auto flex w-full max-w-[560px] items-center justify-center sm:justify-start" aria-label="Animation: a request sent from a phone, carried out on the PC, approved with one tap">
+        <div class="hero-stage relative mx-auto flex w-full max-w-[560px] items-center justify-center order-first sm:justify-start lg:order-none" aria-label="Animation: a request sent from a phone, carried out on the PC, approved with one tap">
           <div aria-hidden="true" class="absolute inset-x-6 inset-y-10 rounded-[3rem] bg-[radial-gradient(closest-side,rgb(124_108_255/0.45),transparent)] blur-3xl"></div>
 
           <!-- PC window, behind -->
-          <div id="pc" class="absolute -right-4 top-2 hidden w-[270px] lg:-right-16 xl:-right-24 overflow-hidden rounded-2xl bg-ink-2/90 ring-1 ring-white/10 shadow-2xl sm:block">
+          <div id="pc" class="absolute -right-4 top-2 w-[270px] lg:-right-16 xl:-right-24 overflow-hidden rounded-2xl bg-ink-2/90 ring-1 ring-white/10 shadow-2xl">
             <div class="flex items-center gap-1.5 border-b border-line px-3 py-2">
               <span class="h-2.5 w-2.5 rounded-full bg-white/15"></span><span class="h-2.5 w-2.5 rounded-full bg-white/15"></span><span class="h-2.5 w-2.5 rounded-full bg-white/15"></span>
               <span class="ml-2 text-[11px] text-mist">Home PC</span>
@@ -131,10 +131,16 @@
                 </div>
                 <p id="m-done" class="max-w-[90%] rounded-2xl rounded-bl-md bg-white/[0.07] px-3 py-2 opacity-0">Done. Emailed <b>Invoice-March.pdf</b> to Sam.</p>
               </div>
-              <div class="absolute inset-x-3 bottom-4 flex items-center gap-2 rounded-xl bg-white/[0.05] px-3 py-2.5 ring-1 ring-white/10">
-                <span id="typed" class="min-h-[16px] flex-1 truncate text-[12px] text-white/90"></span>
-                <span id="caret" class="h-4 w-[1.5px] bg-violet"></span>
-                <span class="grid h-7 w-7 place-items-center rounded-lg bg-gradient-to-br from-violet to-indigo text-[13px]">↑</span>
+              <!-- Hold-to-talk: the listening panel and the input bar -->
+              <div id="listen" class="absolute inset-x-3 bottom-[64px] rounded-2xl bg-gradient-to-br from-violet to-indigo p-3 opacity-0 shadow-[0_16px_36px_-12px_rgb(79_70_229/0.9)]">
+                <div class="flex items-center justify-between text-[11px]"><span class="flex items-center gap-1.5 font-semibold"><span class="h-1.5 w-1.5 rounded-full bg-white"></span>Listening</span><span class="text-white/75">Release to send</span></div>
+                <div id="wave" class="mt-2 flex h-7 items-center justify-between"><span class="w-[3px] rounded-full bg-white"></span><span class="w-[3px] rounded-full bg-white"></span><span class="w-[3px] rounded-full bg-white"></span><span class="w-[3px] rounded-full bg-white"></span><span class="w-[3px] rounded-full bg-white"></span><span class="w-[3px] rounded-full bg-white"></span><span class="w-[3px] rounded-full bg-white"></span><span class="w-[3px] rounded-full bg-white"></span><span class="w-[3px] rounded-full bg-white"></span><span class="w-[3px] rounded-full bg-white"></span><span class="w-[3px] rounded-full bg-white"></span><span class="w-[3px] rounded-full bg-white"></span><span class="w-[3px] rounded-full bg-white"></span><span class="w-[3px] rounded-full bg-white"></span><span class="w-[3px] rounded-full bg-white"></span><span class="w-[3px] rounded-full bg-white"></span><span class="w-[3px] rounded-full bg-white"></span><span class="w-[3px] rounded-full bg-white"></span><span class="w-[3px] rounded-full bg-white"></span><span class="w-[3px] rounded-full bg-white"></span><span class="w-[3px] rounded-full bg-white"></span><span class="w-[3px] rounded-full bg-white"></span><span class="w-[3px] rounded-full bg-white"></span><span class="w-[3px] rounded-full bg-white"></span><span class="w-[3px] rounded-full bg-white"></span><span class="w-[3px] rounded-full bg-white"></span></div>
+                <p id="heard" class="mt-1.5 min-h-[16px] text-[12px] leading-snug"></p>
+              </div>
+              <div class="absolute inset-x-3 bottom-4 flex items-center gap-2">
+                <span class="flex-1 truncate rounded-xl bg-white/[0.05] px-3 py-2.5 text-[12px] text-mist ring-1 ring-white/10">Tell your PC what to do…</span>
+                <span class="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white/5 ring-1 ring-white/10"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4z" /></svg></span>
+                <span id="mic" class="relative grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-violet to-indigo shadow-[0_8px_20px_-8px_rgb(124_108_255/0.9)]"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 2a3 3 0 00-3 3v7a3 3 0 006 0V5a3 3 0 00-3-3zM19 10v2a7 7 0 01-14 0v-2M12 19v3" /></svg><span id="mic-tap" class="absolute left-1/2 top-1/2 h-9 w-9 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/40 opacity-0"></span></span>
               </div>
             </div>
           </div>
@@ -163,8 +169,8 @@
       <section id="demo" class="mx-auto max-w-6xl scroll-mt-24 px-6 pt-32">
         <p class="reveal kicker">See it in action</p>
         <h2 class="reveal section-title mt-3">Say it on your phone. Watch your PC do it.</h2>
-        <div class="mt-12 grid gap-5 md:grid-cols-2">
-          <figure class="reveal overflow-hidden rounded-3xl glass md:col-span-2">
+        <div class="mx-auto mt-12 grid max-w-5xl gap-6">
+          <figure class="reveal overflow-hidden rounded-3xl glass">
             <video class="block aspect-video w-full bg-ink" src="assets/videos/tellpc-paint.mp4" poster="assets/videos/tellpc-paint.jpg" autoplay muted loop playsinline preload="metadata" aria-label="Voice, from anywhere"></video>
             <figcaption class="px-6 py-4"><div class="font-semibold">Voice, from anywhere</div><div class="mt-1 text-sm text-mist">Hold the mic and say what you want. The agent opens Paint and draws it, while you watch from your phone.</div></figcaption>
           </figure>

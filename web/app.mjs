@@ -570,8 +570,8 @@ function sessionView() {
       <div class="mb-3 h-11" data-key="actions">${l.busy ? `<button class="btn-danger h-11 w-full !py-0" data-action="stop">Stop</button>` : `<div class="-mx-4 flex h-11 items-center gap-2 overflow-x-auto px-4">${chips}</div>`}</div>
       <form class="flex items-center gap-2" data-form="ask" data-key="ask-form">
         <input id="ask" class="field flex-1 text-base" placeholder="Tell your PC what to do…" autocomplete="off" maxlength="2000" enterkeyhint="send" />
-        <button type="button" class="mic grid h-12 w-12 shrink-0 place-items-center rounded-xl ring-1 transition ${listening ? "scale-110 bg-gradient-to-br from-violet to-indigo text-white ring-white/30 shadow-[0_8px_24px_-8px_rgb(124_108_255/0.9)]" : "bg-white/5 text-white ring-white/10"}" data-mic aria-label="Hold to talk">${icon("mic")}</button>
-        <button type="submit" class="btn-primary h-12 w-12 shrink-0 !p-0" aria-label="Send">${icon("send")}</button>
+        <button type="submit" class="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-white/5 text-white ring-1 ring-white/10 transition active:scale-95" aria-label="Send">${icon("send")}</button>
+        <button type="button" class="mic grid h-12 w-12 shrink-0 place-items-center rounded-xl ring-1 transition ${listening ? "scale-110 bg-gradient-to-br from-violet to-indigo text-white ring-white/30 shadow-[0_8px_24px_-8px_rgb(124_108_255/0.9)]" : "bg-gradient-to-br from-violet to-indigo text-white ring-white/15 shadow-[0_8px_24px_-10px_rgb(124_108_255/0.9)]"}" data-mic aria-label="Hold to talk">${icon("mic")}</button>
       </form>
     </footer>
   </div>`;
