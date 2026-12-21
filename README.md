@@ -43,6 +43,23 @@ No remote desktop to squint at. No mouse to drag with your thumb. **You say what
 - **You can see who's driving.** While a request runs, TellPC's own animated pointer replaces the normal one and glides to wherever the agent is working: thinking, moving, clicking, typing, and an amber "waiting for you" when it needs your Allow.
 - **Free and open source.** MIT licensed, no account, no subscription.
 
+## See it in action
+
+<table>
+  <tr>
+    <td width="33%"><a href="media/videos/tellpc-paint.mp4"><img src="media/videos/tellpc-paint.jpg" alt="Voice, from anywhere: TellPC opens Paint and draws a smiley face"></a></td>
+    <td width="33%"><a href="media/videos/tellpc-email.mp4"><img src="media/videos/tellpc-email.jpg" alt="You approve what matters: TellPC waits for your Allow before sending an email"></a></td>
+    <td width="33%"><a href="media/videos/tellpc-install.mp4"><img src="media/videos/tellpc-install.jpg" alt="Any app, even new ones: TellPC installs VLC with winget after you allow it"></a></td>
+  </tr>
+  <tr>
+    <td><b>Voice, from anywhere</b><br>Hold the mic and say it. The agent opens Paint and draws it.</td>
+    <td><b>You approve what matters</b><br>It writes the email, then waits for your Allow to send.</td>
+    <td><b>Any app, even new ones</b><br>It installs an app with winget after you say yes.</td>
+  </tr>
+</table>
+
+Click a picture to play it, or watch them all on the [TellPC website](https://tellpc.shifatdev.workers.dev/#demo). The videos are animations of the real app, made with [`media/demo.html`](media/demo.html) (`node media/render.mjs` records them).
+
 ## The TellPC pointer
 
 While a request runs, TellPC swaps your normal cursor for its own pointer, so you always know when the agent is in control. The pointer glides to wherever the agent is working, and its animation tells you what it is doing.
@@ -113,6 +130,7 @@ Full details and how to report a vulnerability: [SECURITY.md](SECURITY.md).
 | [`ui/`](ui) | The shared design system (Tailwind) |
 | [`site/`](site) | The landing page |
 | [`brand/`](brand) | Logo and icons |
+| [`media/`](media) | Demo videos and the animation they're recorded from |
 
 Opensky is pinned in [`opensky.lock.json`](opensky.lock.json) (currently 0.9.7) and fetched into `vendor/opensky` unmodified. TellPC only uses it through its own adapter, checked by compatibility tests.
 
