@@ -12,6 +12,7 @@
   <a href="https://github.com/Shifatunnabi/tellpc/actions/workflows/test.yml"><img alt="Tests" src="https://github.com/Shifatunnabi/tellpc/actions/workflows/test.yml/badge.svg"></a>
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-4f46e5"></a>
   <img alt="Windows 10/11" src="https://img.shields.io/badge/Windows-10%20%7C%2011-2b2b3c">
+  <img alt="Status: public beta" src="https://img.shields.io/badge/status-public%20beta-f5b14c">
 </p>
 
 <p align="center">
@@ -49,18 +50,23 @@ No remote desktop to squint at. No mouse to drag with your thumb. **You say what
 
 ## See it in action
 
-<table>
-  <tr>
-    <td width="33%"><a href="media/videos/tellpc-paint.mp4"><img src="media/videos/tellpc-paint.gif" alt="Voice, from anywhere: TellPC opens Paint and draws a smiley face"></a></td>
-    <td width="33%"><a href="media/videos/tellpc-email.mp4"><img src="media/videos/tellpc-email.gif" alt="You approve what matters: TellPC waits for your Allow before sending an email"></a></td>
-    <td width="33%"><a href="media/videos/tellpc-install.mp4"><img src="media/videos/tellpc-install.gif" alt="Any app, even new ones: TellPC installs VLC with winget after you allow it"></a></td>
-  </tr>
-  <tr>
-    <td><b>Voice, from anywhere</b><br>Hold the mic and say it. The agent opens Paint and draws it.</td>
-    <td><b>You approve what matters</b><br>It writes the email, then waits for your Allow to send.</td>
-    <td><b>Any app, even new ones</b><br>It installs an app with winget after you say yes.</td>
-  </tr>
-</table>
+<p align="center">
+  <a href="media/videos/tellpc-paint.mp4"><img src="media/videos/tellpc-paint.gif" width="640" alt="TellPC opens Paint and draws a smiley face"></a><br>
+  <b>Voice, from anywhere</b><br>
+  Hold the mic on your phone and say it. The agent on your PC opens Paint and draws a smiley face, and your phone tells you when it's done.
+</p>
+
+<p align="center">
+  <a href="media/videos/tellpc-email.mp4"><img src="media/videos/tellpc-email.gif" width="640" alt="TellPC waits for your Allow before sending an email"></a><br>
+  <b>You approve what matters</b><br>
+  It writes the email and attaches the invoice, then stops. Nothing is sent until you tap Allow on your phone.
+</p>
+
+<p align="center">
+  <a href="media/videos/tellpc-install.mp4"><img src="media/videos/tellpc-install.gif" width="640" alt="TellPC installs VLC with winget after you allow it"></a><br>
+  <b>Any app, even new ones</b><br>
+  Ask for an app you don't have. It installs it with Windows' own installer (winget), only after you say yes, then opens it.
+</p>
 
 Click one to open the full-size video, or watch them on the [TellPC website](https://tellpc.shifatdev.workers.dev/#demo). The videos are animations of the real app, made with [`media/demo.html`](media/demo.html) (`node media/render.mjs` records them, and `node media/record-hero.mjs` records the animation at the top).
 
@@ -93,6 +99,18 @@ Your own cursor comes back the moment the request ends, and moving your mouse du
 That's it. TellPC lives in the tray, updates itself, and can start with Windows (Settings → Start with Windows).
 
 **Good to know:** the PC has to be on, awake and unlocked while you're away, since the agent can't click on a lock screen.
+
+### Known limits (public beta)
+
+TellPC is new. It works, and it's getting better every week, but expect rough edges:
+
+- **Windows only** for the PC. The phone side works on any modern phone browser.
+- **The installer isn't code-signed yet**, so Windows shows a warning the first time (see above).
+- **ChatGPT is the most capable choice.** Small local models (Ollama) are slower and handle simple, one-step requests best.
+- **The PC must stay unlocked**, and the agent pauses the moment you touch the mouse or keyboard there.
+- **Voice uses your phone's own speech recognition**, so it depends on your browser (Chrome on Android, Safari on iPhone).
+
+Found a bug or have an idea? [Open an issue](https://github.com/Shifatunnabi/tellpc/issues/new/choose). It really helps.
 
 ## How it works
 

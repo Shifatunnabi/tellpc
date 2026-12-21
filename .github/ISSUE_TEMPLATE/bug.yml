@@ -1,0 +1,55 @@
+name: Bug report
+description: Something in TellPC didn't work as expected.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for trying TellPC! For a **security** problem, please don't open an issue: use **Security → Report a vulnerability** instead.
+        Please remove anything private (names, emails, file names) from text and screenshots.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you asked TellPC to do, and what it did instead.
+      placeholder: I said "open Paint" and the phone showed "Unsupported shortcut".
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Pair the phone
+        2. Hold the mic and say ...
+        3. ...
+  - type: input
+    id: version
+    attributes:
+      label: TellPC version
+      description: Desktop app → About.
+      placeholder: 0.2.6
+    validations:
+      required: true
+  - type: dropdown
+    id: ai
+    attributes:
+      label: Which AI?
+      options: [ChatGPT, Local (Ollama), Your own server]
+    validations:
+      required: true
+  - type: input
+    id: phone
+    attributes:
+      label: Phone and browser
+      placeholder: Samsung S23, Chrome / iPhone 15, Safari
+  - type: input
+    id: windows
+    attributes:
+      label: Windows version
+      placeholder: Windows 11 24H2
+  - type: textarea
+    id: extra
+    attributes:
+      label: Anything else?
+      description: Screenshots, or lines from the activity log (Desktop app → Activity). Remove anything private first.

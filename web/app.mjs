@@ -528,11 +528,10 @@ function sessionView() {
       return `<li class="px-1 text-sm text-mist">${esc(f.text)}</li>`;
     })
     .join("");
+  // Fixed, easy first requests, so anyone can try TellPC in one tap.
   const chips = [
     `<button class="flex shrink-0 items-center gap-1.5 rounded-full bg-white/5 px-3 py-1.5 text-sm text-mist ring-1 ring-white/10 active:bg-white/10" data-action="screen">${icon("camera", "h-4 w-4")}Show my screen</button>`,
-    ...l.history
-      .slice(0, 4)
-      .map(
+    ...STARTERS.map(
         (t) =>
           `<button class="shrink-0 rounded-full bg-white/5 px-3 py-1.5 text-sm text-mist ring-1 ring-white/10 active:bg-white/10" data-action="chip" data-value="${esc(t)}">${esc(t.length > 34 ? t.slice(0, 33) + "…" : t)}</button>`,
       ),
@@ -915,6 +914,15 @@ function closeScanner() {
   scanner = null;
 }
 
+// The suggestions above the keyboard: simple requests that work on any PC.
+const STARTERS = [
+  "Open Notepad and type hello",
+  "Open Paint and draw a smiley face",
+  "Open Calculator and do 25 × 4",
+  "Show my Downloads folder",
+  "Search the weather in Chrome",
+];
+
 // ---------- actions ----------
 
 async function ask(text) {
@@ -924,8 +932,6 @@ async function ask(text) {
   const input = document.getElementById("ask");
   if (input) input.value = "";
   line(current, "you", text);
-  l.history = [text, ...l.history.filter((h) => h !== text)].slice(0, 20);
-  save("history:" + current, l.history);
   render();
   stickToBottom = true;
 }

@@ -1,0 +1,19 @@
+name: Idea or feature request
+description: Something TellPC should do, or do better.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: Describe the situation, not only the feature. "I want to check my downloads from work" helps more than "add a file browser".
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: How could TellPC help?
+  - type: textarea
+    id: extra
+    attributes:
+      label: Anything else?

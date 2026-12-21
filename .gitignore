@@ -32,3 +32,6 @@ bridge/ui/app.css
 bridge/ui/fonts/
 web/app.css
 web/fonts/
+
+# Launch post drafts (not part of the app)
+launch-posts.md

@@ -107,3 +107,9 @@
 @media (max-width: 639px) {
   #pc { display: block; left: calc(50% - 150px); right: auto; top: 90px; width: 300px; opacity: 0; z-index: 20; }
 }
+
+/* Big desktop screens only (wide and tall): a little more room above the
+   hero. Laptop screens keep the tighter layout. */
+@media (min-width: 1536px) and (min-height: 860px) {
+  .hero-sec { padding-top: 3rem; }
+}

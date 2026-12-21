@@ -150,7 +150,20 @@ export function createAI({ userData, appData }) {
           if (!models.length) return { ok: false, message: "Ollama is running, but no models are installed." };
           if (settings.model && !models.includes(settings.model))
             return { ok: false, message: `Ollama doesn't have ${settings.model}. Pull it, or pick another model.` };
-          return { ok: true, message: `Ollama is ready (${settings.model || models[0]}).` };
+          // Load the model and ask for one word: a listed model can still fail
+          // to run (a broken Ollama install, or not enough memory).
+          const model = settings.model || models[0];
+          const res = await fetch(OLLAMA + "/api/generate", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ model, prompt: "Say OK.", stream: false, options: { num_predict: 2 } }),
+            signal: AbortSignal.timeout(180000),
+          });
+          if (!res.ok) {
+            const detail = String((await res.json().catch(() => ({}))).error || res.status).slice(0, 200);
+            return { ok: false, message: `Ollama couldn't run ${model}: ${detail}. Try reinstalling Ollama, or close other apps to free memory.` };
+          }
+          return { ok: true, message: `Ollama is ready (${model}).` };
         }
         if (settings.provider === "custom") {
           const models = await this.customModels(settings.customUrl || "", key);
