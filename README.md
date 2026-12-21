@@ -1,93 +1,175 @@
 <p align="center">
-  <img src="brand/png/tellpc-192.png" width="96" height="96" alt="TellPC logo">
+  <img src="brand/png/tellpc-192.png" width="104" height="104" alt="TellPC">
 </p>
 
 <h1 align="center">TellPC</h1>
 
-<p align="center"><b>Tell your PC what to do, from your phone.</b><br>
-An AI agent on your computer does the work, and asks before anything important.</p>
+<p align="center">
+  <b>Your PC, from your pocket.</b><br>
+  Tell your computer what to do from your phone, by text or voice.<br>
+  An AI agent on your PC does the work, and asks you before anything important.
+</p>
+
+<p align="center">
+  <a href="https://github.com/Shifatunnabi/tellpc/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/Shifatunnabi/tellpc?color=7c6cff&label=download"></a>
+  <a href="https://github.com/Shifatunnabi/tellpc/actions/workflows/test.yml"><img alt="Tests" src="https://github.com/Shifatunnabi/tellpc/actions/workflows/test.yml/badge.svg"></a>
+  <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-4f46e5"></a>
+  <img alt="Windows 10/11" src="https://img.shields.io/badge/Windows-10%20%7C%2011-2b2b3c">
+</p>
+
+<p align="center">
+  <a href="https://tellpc.shifatdev.workers.dev"><b>Website</b></a> ·
+  <a href="https://github.com/Shifatunnabi/tellpc/releases/latest"><b>Download for Windows</b></a> ·
+  <a href="https://tellpc.shifatdev.workers.dev/app/"><b>Phone app</b></a> ·
+  <a href="SECURITY.md">Security</a>
+</p>
 
 ---
 
-You're out, and the file you need is on your PC. With TellPC you text your computer from your phone, for example *"open Downloads, find the March invoice and email it to accounts@studio.co"*. An AI agent on your PC opens the apps, finds the file and does the clicking. Before anything that could send, pay or delete, it asks you on your phone, with a picture of exactly where it will click.
+You're out, and the file you need is on your PC. Open TellPC on your phone and say it:
 
-TellPC is the secure remote-control layer around [Opensky](https://github.com/saadkamal/opensky), the open-source desktop agent. Opensky and your chosen AI do the thinking and the clicking; TellPC gets your request there and back safely.
+> *"Open Downloads, find the March invoice and email it to Sam."*
 
-**Status:** early preview. Text requests work end to end on Windows. Voice and a live screen view are next.
+Your PC opens the folder, finds the file, writes the email, and stops to ask before it hits **Send**, with a picture of exactly where it's about to click. Tap **Allow**, and a moment later you get the answer and a screenshot of your screen.
+
+No remote desktop to squint at. No mouse to drag with your thumb. **You say what you want; your PC does it.**
+
+## Why TellPC
+
+- **Talk or type.** Hold the microphone and speak, or type. Either way it's one sentence, not a hundred taps.
+- **It asks when it matters.** Anything that could send, pay, delete, run a command, move or agree to something waits for **your Allow** on the phone. Everything else just runs.
+- **You can always stop it.** Tap **Stop** on your phone. At the PC, a banner shows while TellPC works, moving the mouse pauses it, and one switch turns remote control off.
+- **Encrypted end to end.** Your phone and PC share a key nobody else has, including the relay in the middle.
+- **Your AI, your choice.** Use the **ChatGPT plan** you already pay for, or keep everything on your PC with a **local model** (Ollama, LM Studio and other OpenAI-compatible servers).
+- **Nothing to install on the phone.** It's a web app: scan a QR code, add it to your home screen, done. One phone can control several PCs.
+- **You can see who's driving.** While a request runs, TellPC's own animated pointer replaces the normal one: thinking, moving, clicking, typing, and an amber "waiting for you" when it needs your Allow.
+- **Free and open source.** MIT licensed, no account, no subscription.
+
+## Get started
+
+1. **Install TellPC on your PC.** [Download the installer](https://github.com/Shifatunnabi/tellpc/releases/latest) (Windows 10/11, 64-bit).
+   > The installer isn't code-signed yet. If Windows shows *"Windows protected your PC"*, choose **More info → Run anyway**.
+2. **Choose your AI.** Sign in with ChatGPT, or pick a local model. TellPC tests the connection for you.
+3. **Pair your phone.** Point your phone's camera at the QR code, tap the link, and click **Allow** on the PC.
+
+That's it. TellPC lives in the tray, updates itself, and can start with Windows (Settings → Start with Windows).
+
+**Good to know:** the PC has to be on, awake and unlocked while you're away, since the agent can't click on a lock screen.
 
 ## How it works
 
 ```
-Phone (web app) ──(end-to-end encrypted)──► Relay ◄──(outbound only)── PC bridge ──► Opensky + your AI ──► your desktop
+  Your phone                      Relay                         Your PC
+ ─────────────          ─────────────────────────       ───────────────────────────
+  text or voice  ──►    passes sealed messages    ──►   TellPC desktop app
+  (encrypted)           it can't read                    └► Opensky + your AI
+                                                          └► clicks, types, checks
+  steps, Allow   ◄──    passes sealed messages    ◄──   progress, approvals,
+  cards, answer         it can't read                    answer, screenshot
 ```
 
-| Part | Folder | What it does |
-|---|---|---|
-| Phone app | `web/` | Installable web app: send requests, see each step and a screenshot, Allow or Deny, Stop. No AI runs on the phone. |
-| Relay | `relay/` | Serves the phone app and passes sealed messages between paired devices. It can't read them. |
-| PC bridge | `bridge/` | Electron tray app. Runs requests through Opensky's headless session, captures the screen, and routes approvals to the phone. |
-| Shared | `shared/` | End-to-end encryption and the relay client, used by all three. |
-| Landing page | `site/` | The static website. |
-
-Opensky stays unmodified in `vendor/opensky`, pinned to the version in [`opensky.lock.json`](opensky.lock.json).
+- **The phone app** sends your request and shows what comes back. No AI runs on the phone. Voice is turned into text by your phone's own speech recognition, and only the text is sent.
+- **The relay** (a free Cloudflare Worker) connects phones and PCs. Both sides connect *out* to it, so there's no port forwarding and nothing exposed on your home network. Every message is sealed end to end.
+- **The desktop app** runs your request through [Opensky](https://github.com/saadkamal/opensky), the open-source desktop agent, with the AI you chose. It captures the screen, routes approvals to your phone, and shows the banner and pointer while it works.
 
 ## Safety
 
-- **Pairing:** the PC shows a QR code with its public key and a one-time secret. The phone proves it has the secret, and **someone at the PC must click Allow**.
-- **End-to-end encryption:** each phone–PC pair derives its own AES-256-GCM key (P-256 ECDH and HKDF). Messages are bound to their sender and recipient and carry a growing counter, so the relay can't read, change, redirect or replay them.
-- **Asks when it matters:** using Opensky's own rules, any step that could pay, delete, send, run a command, record, move or agree to something waits for **Allow on the phone that asked**. A timeout or a lost connection never approves. You can switch to asking about every click and keystroke in the tray.
-- **At the PC:** a "Controlled remotely" banner with a Stop button shows while a request runs, moving the mouse pauses the agent, and the tray has a kill switch and a list of paired phones.
-- **Storage:** the PC's private keys are encrypted with Windows DPAPI; the phone's keys are non-extractable in the browser. Every request is logged on the PC.
+| | |
+|---|---|
+| **Pairing** | A one-time QR code (valid for 10 minutes) **and** a click on Allow at the PC. Remove any phone from the Devices page at any time. |
+| **Encryption** | Each phone and PC derive their own AES-256-GCM key (P-256 ECDH, HKDF). Messages are bound to sender and recipient and can't be read, changed, redirected or replayed by the relay. |
+| **Approvals** | Opensky's own rules decide what matters. Those steps wait for an explicit Allow from the phone that asked; silence, a timeout or a lost connection never approves. Prefer to approve everything? Switch to *Every click and keystroke* in Settings. |
+| **At the PC** | A "Controlled remotely" banner with Stop, a pause when the mouse moves, a remote-control switch, and an activity log of every request. |
+| **On disk** | The PC's private keys and any server key are encrypted with Windows DPAPI. The phone's keys can't be exported from the browser. |
+| **Your screen** | With ChatGPT, the agent's screenshots go from your PC to OpenAI. With a local model, they never leave your computer. They never pass through the relay. |
 
-More in [SECURITY.md](SECURITY.md).
+Full details and how to report a vulnerability: [SECURITY.md](SECURITY.md).
 
-## Get started
+## What's inside
 
-1. **Install TellPC on your PC** (Windows 10/11). It lives in the tray.
-2. **Choose your AI:** your ChatGPT plan, or a free local model that keeps everything on your computer.
-3. **Pair your phone:** choose **Pair a phone…** in the tray, scan the QR code with your phone's camera, and click **Allow** on the PC. Add the page to your home screen.
+| Folder | What it is |
+|---|---|
+| [`bridge/`](bridge) | The Windows desktop app (Electron): setup, dashboard, tray, pointer, and the bridge that runs requests through Opensky |
+| [`web/`](web) | The phone app: an installable web app for any phone |
+| [`relay/`](relay), [`cloudflare/`](cloudflare) | The relay, as a Node server and as a Cloudflare Worker |
+| [`shared/`](shared) | End-to-end encryption and the relay client, used by every part |
+| [`ui/`](ui) | The shared design system (Tailwind) |
+| [`site/`](site) | The landing page |
+| [`brand/`](brand) | Logo and icons |
 
-Nothing to install from an app store, no account, no router setup.
-
-> **Early preview:** the Windows installer and the hosted relay aren't published yet. Until then, run TellPC from source (below).
+Opensky is pinned in [`opensky.lock.json`](opensky.lock.json) (currently 0.9.7) and fetched into `vendor/opensky` unmodified. TellPC only uses it through its own adapter, checked by compatibility tests.
 
 ## Run from source
 
-For development, or to try TellPC before the installer is out. Needs Windows 10/11, [Node.js](https://nodejs.org) 22.13 or newer, git, and an AI:
-
-- **ChatGPT:** install the [Opensky](https://github.com/saadkamal/opensky/releases) desktop app once and choose *Use ChatGPT*. TellPC reuses that sign-in for now.
-- **Local:** install [Ollama](https://ollama.com) and run `ollama pull qwen3-vl:2b-instruct`, then choose it in the tray under **AI**.
+Needs Windows 10/11, [Node.js](https://nodejs.org) 22.13+ and git.
 
 ```sh
 npm install
-npm run setup    # fetches the pinned Opensky into vendor/opensky, installs the bridge
+npm run setup     # fetches the pinned Opensky, installs the desktop app and Electron
 npm test
 
-npm run relay    # terminal 1: http://localhost:8787
-npm run bridge   # terminal 2: the TellPC icon appears in the tray
+npm run bridge    # starts the desktop app
 ```
 
-Choose **Pair a phone…** in the tray. To try the phone app on the same PC, open the link shown under the QR code in a desktop browser.
+The desktop app uses the public relay by default. To work on everything locally:
 
-### Testing with a real phone
+```sh
+npm run relay     # local relay and phone app at http://localhost:8787
+```
 
-Phone browsers only allow the app's encryption on HTTPS pages (`localhost` is the only exception). The released app uses the hosted relay, which already has HTTPS. When you run your own relay locally, give it a temporary HTTPS address with a tunnel such as [ngrok](https://ngrok.com) (`ngrok http 8787`), set `publicUrl` in the bridge's settings file (tray → **Open settings file**) to that address, and restart the bridge.
+```powershell
+$env:TELLPC_RELAY_URL="ws://127.0.0.1:8787/relay"; $env:TELLPC_PUBLIC_URL="http://localhost:8787"; npm run bridge
+```
 
-`start-tellpc.ps1` starts the relay, a tunnel and the bridge together. Put your tunnel domain in `tellpc.local.json` (not committed): `{ "ngrokDomain": "your-domain.ngrok-free.dev" }`.
+Phone browsers only allow the app's encryption on HTTPS pages (or `localhost`), so test on a real phone through the hosted relay or a tunnel such as `ngrok http 8787`.
 
-### Running your own relay
+### Useful scripts
 
-By default the bridge uses the public relay at `https://tellpc.shifatdev.workers.dev`. The relay can't read messages, so you don't have to trust whoever hosts it, but you can run your own:
+| Command | What it does |
+|---|---|
+| `npm test` | Encryption, relay and Opensky compatibility tests |
+| `npm run dist` | Builds the Windows installer into `dist/` |
+| `npm run dev:relay` | Runs the Cloudflare relay locally |
+| `npm run deploy:relay` | Deploys the relay, phone app and landing page to Cloudflare |
+| `node scripts/check-relay.mjs <url>` | Checks any relay from the outside |
 
-- **Cloudflare Workers (free plan):** `npx wrangler login`, then `npm run deploy:relay`. The code is in `cloudflare/worker.mjs`; `npm run dev:relay` runs it locally.
-- **Any Node.js host:** `npm run relay`, behind HTTPS.
+### Releasing
 
-Then set the bridge's `relayUrl` (`wss://<host>/relay`) and `publicUrl` (`https://<host>`) in its settings file. `node scripts/check-relay.mjs https://<host>` checks any relay from the outside.
+Bump the version in `package.json` and `bridge/package.json`, then push a tag:
 
-## Updating Opensky
+```sh
+git tag v0.2.3 && git push origin v0.2.3
+```
 
-TellPC uses parts of Opensky's internals, so it runs only on the locked version. To move to a new one, change `opensky.lock.json`, run `npm run setup`, then `npm test`. The tests in `test/opensky-contract.test.mjs` name anything the bridge relies on that changed. The bridge refuses to start on a version that doesn't match the lock.
+GitHub Actions runs the tests, builds the installer and publishes **TellPC v0.2.3**. Installed copies update themselves.
+
+### Updating Opensky
+
+Change [`opensky.lock.json`](opensky.lock.json), run `npm run setup`, then `npm test`. The tests in [`test/opensky-contract.test.mjs`](test/opensky-contract.test.mjs) name anything TellPC relies on that changed, and the desktop app refuses to start on a version that doesn't match the lock.
+
+### Run your own relay
+
+The relay can't read messages, so you don't have to trust whoever hosts it, but you can run your own: deploy [`cloudflare/worker.mjs`](cloudflare/worker.mjs) to your own Cloudflare account (`npx wrangler login`, then `npm run deploy:relay`), or run `npm run relay` behind HTTPS anywhere. Then point the desktop app at it with `relayUrl` and `publicUrl` in its settings file.
+
+## Roadmap
+
+- [x] Text requests from the phone, end-to-end encrypted
+- [x] Desktop app with setup, pairing and dashboard
+- [x] ChatGPT, Ollama and custom servers
+- [x] Several PCs per phone
+- [x] Hold-to-talk voice
+- [x] The TellPC pointer
+- [ ] Live screen view from the phone
+- [ ] Claude through an API key
+- [ ] Signed installer
+- [ ] macOS
+
+Ideas and bug reports are welcome in [Issues](https://github.com/Shifatunnabi/tellpc/issues).
+
+## Credits
+
+TellPC is built on **[Opensky](https://github.com/saadkamal/opensky)** by Saad Kamal and contributors, which does the hard part: understanding the screen and acting on it safely. TellPC is an independent project and isn't affiliated with Opensky or OpenAI.
 
 ## License
 
-MIT. See [LICENSE](LICENSE). TellPC is an independent project built on Opensky by Saad Kamal and contributors, and isn't affiliated with Opensky or OpenAI.
+[MIT](LICENSE). Opensky is also MIT licensed; any build that bundles it includes its license notice.
