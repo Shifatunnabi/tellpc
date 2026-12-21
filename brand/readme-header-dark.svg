@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="500" height="132" viewBox="0 0 500 132" role="img" aria-label="TellPC: Control your PC from anywhere using voice from your phone">
+  <svg x="0" y="0" width="132" height="132" viewBox="0 0 1024 1024">
+  
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#6D5BFF"/>
+      <stop offset="0.55" stop-color="#4F46E5"/>
+      <stop offset="1" stop-color="#2E1A8F"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.3" cy="0.2" r="0.8">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.28"/>
+      <stop offset="0.6" stop-color="#FFFFFF" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="wave" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0.95"/>
+    </linearGradient>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="18" stdDeviation="22" flood-color="#160B4D" flood-opacity="0.45"/>
+    </filter>
+  </defs>
+
+  <!-- App tile -->
+  <rect width="1024" height="1024" rx="232" fill="url(#bg)"/>
+  <rect width="1024" height="1024" rx="232" fill="url(#glow)"/>
+
+  <!-- Your call: a signal leaving the phone, bottom left -->
+  <g fill="none" stroke="url(#wave)" stroke-linecap="round" stroke-width="42">
+    <path d="M 230 640 A 150 150 0 0 1 380 790"/>
+    <path d="M 230 515 A 275 275 0 0 1 505 790" opacity="0.7"/>
+  </g>
+  <circle cx="252" cy="768" r="42" fill="#FFFFFF"/>
+
+  <!-- The PC answers: a pointer, top right -->
+  <g filter="url(#shadow)" transform="translate(520 196)">
+    <path fill="#FFFFFF" stroke="#FFFFFF" stroke-width="28" stroke-linejoin="round"
+          d="M 0 0 L 0 404 L 92 316 L 154 458 L 222 428 L 160 290 L 286 290 Z"/>
+  </g>
+</svg>
+  <g font-family="Segoe UI, -apple-system, BlinkMacSystemFont, Helvetica Neue, Arial, sans-serif">
+    <text x="160" y="52" font-size="56" font-weight="700" letter-spacing="-1.2" fill="#ffffff">TellPC</text>
+    <text x="161" y="95" font-size="23" font-weight="500" fill="#b4b2c8">Control your PC from anywhere</text>
+    <text x="161" y="124" font-size="23" font-weight="500" fill="#b4b2c8">using voice from your phone</text>
+  </g>
+</svg>
