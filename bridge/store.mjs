@@ -21,6 +21,7 @@ export const DEFAULT_SETTINGS = {
   customUrl: "",
   setupDone: false,
   autoUpdate: true,
+  showPointer: true,
 };
 
 // Before the name TellPC, the bridge kept its files in %APPDATA%\OpenDesk

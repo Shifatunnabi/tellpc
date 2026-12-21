@@ -2,3 +2,32 @@
 @import "../../ui/theme.css";
 @source "../index.html";
 @source "../app.mjs";
+
+/* Hold-to-talk button and the listening waveform. */
+.mic {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.wave {
+  width: 3px;
+  height: 100%;
+  border-radius: 3px;
+  background: linear-gradient(180deg, #ff8a8e, #e5484d);
+  transform-origin: center;
+  animation: wave 0.9s ease-in-out infinite;
+}
+.wave[data-i="1"] { animation-delay: -0.75s; }
+.wave[data-i="2"] { animation-delay: -0.6s; }
+.wave[data-i="3"] { animation-delay: -0.45s; }
+.wave[data-i="4"] { animation-delay: -0.3s; }
+.wave[data-i="5"] { animation-delay: -0.15s; }
+.wave[data-i="6"] { animation-delay: -0.9s; }
+@keyframes wave {
+  0%, 100% { transform: scaleY(0.25); }
+  50% { transform: scaleY(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wave { animation: none; transform: scaleY(0.6); }
+}

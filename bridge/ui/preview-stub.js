@@ -18,6 +18,7 @@
     approvalModes: { matters: "Only when it matters", all: "Every click and keystroke" },
     setupDone: !location.search.includes("setup"),
     autoUpdate: true,
+    showPointer: true,
     startAtLogin: true,
     canStartAtLogin: true,
     ai: {

@@ -44,6 +44,12 @@ function load() {
     bits: gdi32.func("int GetDIBits(intptr_t, intptr_t, uint32_t, uint32_t, _Out_ uint8_t *, _Inout_ uint8_t *, uint32_t)"),
     deleteObject: gdi32.func("int DeleteObject(intptr_t)"),
     deleteDC: gdi32.func("int DeleteDC(intptr_t)"),
+    // Hiding the system pointer while TellPC draws its own.
+    createCursor: user32.func("intptr_t CreateCursor(intptr_t, int, int, int, int, uint8_t *, uint8_t *)"),
+    copyIcon: user32.func("intptr_t CopyIcon(intptr_t)"),
+    destroyCursor: user32.func("int DestroyCursor(intptr_t)"),
+    setSystemCursor: user32.func("int SetSystemCursor(intptr_t, uint32_t)"),
+    systemParameters: user32.func("int SystemParametersInfoW(uint32_t, uint32_t, void *, uint32_t)"),
   };
   return api;
 }
@@ -187,4 +193,30 @@ export async function focusNewWindow(before, { timeout = 4000, interval = 150, s
     await new Promise((r) => setTimeout(r, interval));
   }
   return null;
+}
+
+// The arrow, text, hand, busy and link-select pointers.
+const SYSTEM_CURSORS = [32512, 32513, 32649, 32514, 32650, 32515];
+const SPI_SETCURSORS = 0x57;
+
+// Swaps the system pointers for an invisible one, so only TellPC's animated
+// pointer shows while the agent works. restoreSystemCursors() puts back the
+// user's own scheme; TellPC also calls it at start, in case it ever exited
+// without doing so.
+export function hideSystemCursors() {
+  const w = load();
+  const and = Buffer.alloc(32 * 4, 0xff); // fully transparent 32×32
+  const xor = Buffer.alloc(32 * 4, 0);
+  const blank = w.createCursor(0, 0, 0, 32, 32, and, xor);
+  if (!blank) return false;
+  try {
+    for (const id of SYSTEM_CURSORS) w.setSystemCursor(w.copyIcon(blank), id);
+  } finally {
+    w.destroyCursor(blank);
+  }
+  return true;
+}
+
+export function restoreSystemCursors() {
+  load().systemParameters(SPI_SETCURSORS, 0, null, 0);
 }

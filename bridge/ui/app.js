@@ -32,7 +32,7 @@ function ago(iso) {
 function toast(message, kind = "error") {
   const el = document.createElement("div");
   el.className =
-    "fade-in pointer-events-auto max-w-sm rounded-xl px-4 py-3 text-sm shadow-2xl ring-1 " +
+    "fade-in always pointer-events-auto max-w-sm rounded-xl px-4 py-3 text-sm shadow-2xl ring-1 " +
     (kind === "error" ? "bg-[#2a1215] text-[#ffb4b6] ring-rose/40" : "bg-ink-3 text-white ring-white/10");
   el.textContent = message;
   document.getElementById("toasts").append(el);
@@ -59,6 +59,13 @@ const icon = {
   ai: "M12 3l2.5 5.5L20 11l-5.5 2.5L12 19l-2.5-5.5L4 11l5.5-2.5z",
   settings: "M12 15a3 3 0 100-6 3 3 0 000 6zM19 12a7 7 0 00-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 00-2-1.2L14 3h-4l-.5 2.6a7 7 0 00-2 1.2l-2.4-1-2 3.4 2 1.6a7 7 0 000 2.4l-2 1.6 2 3.4 2.4-1a7 7 0 002 1.2L10 21h4l.5-2.6a7 7 0 002-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2z",
   about: "M12 22a10 10 0 100-20 10 10 0 000 20zM12 16v-4M12 8h.01",
+  lock: "M5 11h14v10H5zM8 11V7a4 4 0 018 0v4",
+  shield: "M12 2l8 4v6c0 5-3.5 9-8 10-4.5-1-8-5-8-10V6zM9 12l2 2 4-4",
+  stop: "M12 22a10 10 0 100-20 10 10 0 000 20zM9 9h6v6H9z",
+  check: "M20 6L9 17l-5-5",
+  phone: "M8 3h8a2 2 0 012 2v14a2 2 0 01-2 2H8a2 2 0 01-2-2V5a2 2 0 012-2zM11 18h2",
+  sparkles: "M12 3l1.8 4.7L18 9.5l-4.2 1.8L12 16l-1.8-4.7L6 9.5l4.2-1.8zM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z",
+  close: "M18 6L6 18M6 6l12 12",
 };
 const svg = (d, cls = "h-5 w-5") =>
   `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
@@ -136,7 +143,7 @@ function aiPanel() {
     <div class="card mt-4 p-5">${detail}
       ${testable ? `<div class="mt-5 flex items-center gap-3 border-t border-line pt-4">
         <button class="btn-primary" data-action="test-ai" ${busy.test ? "disabled" : ""}>${busy.test ? "Testing…" : "Save and test"}</button>
-        ${aiTest ? `<span class="text-sm ${aiTest.ok ? "text-mint" : "text-amber"}">${aiTest.ok ? "✓ " : ""}${esc(aiTest.message)}</span>` : ""}
+        ${aiTest ? `<span class="text-sm ${aiTest.ok ? "text-mint" : "text-amber"}">${aiTest.ok ? svg(icon.check, "inline h-4 w-4 -mt-0.5 mr-1") : ""}${esc(aiTest.message)}</span>` : ""}
       </div>` : ""}
     </div>`;
 }
@@ -149,14 +156,14 @@ function pairPanel() {
   if (done && !p) {
     const phone = state.phones.at(-1);
     return `<div class="card fade-in flex flex-col items-center p-10 text-center">
-      <div class="grid h-16 w-16 place-items-center rounded-2xl bg-mint/15 text-3xl ring-1 ring-mint/30">✓</div>
+      <div class="grid h-16 w-16 place-items-center rounded-2xl bg-mint/15 text-mint ring-1 ring-mint/30">${svg(icon.check, "h-8 w-8")}</div>
       <h3 class="mt-5 text-2xl font-semibold">${esc(phone?.name || "Your phone")} is paired</h3>
       <p class="mt-2 max-w-sm text-mist">Send your first request from the phone, for example “show me my screen”.</p>
     </div>`;
   }
   if (p?.request)
     return `<div class="card fade-in flex flex-col items-center p-10 text-center ring-amber/50">
-      <div class="grid h-16 w-16 place-items-center rounded-2xl bg-amber/15 text-3xl ring-1 ring-amber/40">📱</div>
+      <div class="grid h-16 w-16 place-items-center rounded-2xl bg-amber/15 text-amber ring-1 ring-amber/40">${svg(icon.phone, "h-8 w-8")}</div>
       <h3 class="mt-5 text-2xl font-semibold">Allow “${esc(p.request.name)}” to control this PC?</h3>
       <p class="mt-2 max-w-md text-mist">It will be able to send requests, see the screen and approve actions. You can remove it any time under Devices.</p>
       <p class="mt-1 text-xs text-mist">Device ${esc(p.request.id)}</p>
@@ -210,11 +217,11 @@ function setup() {
       <p class="mx-auto mt-4 max-w-lg text-lg text-mist">Tell this PC what to do from your phone, from anywhere. An AI agent does the work, and asks you before anything important.</p>
       <div class="mx-auto mt-10 grid max-w-2xl gap-3 text-left sm:grid-cols-3">
         ${[
-          ["🔒", "Encrypted", "Your phone and PC share a key nobody else has."],
-          ["✋", "Asks first", "Sending, paying or deleting waits for your Allow."],
-          ["🛑", "Always stoppable", "Stop from the phone, or just move the mouse."],
+          ["lock", "Encrypted", "Your phone and PC share a key nobody else has."],
+          ["shield", "Asks first", "Sending, paying or deleting waits for your Allow."],
+          ["stop", "Always stoppable", "Stop from the phone, or just move the mouse."],
         ]
-          .map(([i, t, d]) => `<div class="card p-4"><div class="text-xl">${i}</div><div class="mt-2 font-semibold">${t}</div><div class="text-sm text-mist">${d}</div></div>`)
+          .map(([i, t, d]) => `<div class="card p-4"><div class="grid h-10 w-10 place-items-center rounded-xl bg-violet/15 text-violet ring-1 ring-violet/30">${svg(icon[i])}</div><div class="mt-2 font-semibold">${t}</div><div class="text-sm text-mist">${d}</div></div>`)
           .join("")}
       </div>
       <button class="btn-primary mt-10 px-8 py-3 text-base" data-action="go" data-view="ai">Get started</button>
@@ -231,7 +238,7 @@ function setup() {
       <div class="flex gap-2"><button class="btn-ghost" data-action="go" data-view="done">Skip for now</button>
       <button class="btn-primary px-6" data-action="go" data-view="done" ${state.phones.length > pairedFrom ? "" : "disabled"}>Continue</button></div></div></div>`;
   else
-    body = `<div class="fade-in text-center"><div class="mx-auto grid h-20 w-20 place-items-center rounded-3xl bg-mint/15 text-4xl ring-1 ring-mint/30">✓</div>
+    body = `<div class="fade-in text-center"><div class="mx-auto grid h-20 w-20 place-items-center rounded-3xl bg-mint/15 text-mint ring-1 ring-mint/30">${svg(icon.check, "h-10 w-10")}</div>
       <h2 class="mt-7 text-4xl font-semibold tracking-tight">You're all set</h2>
       <p class="mx-auto mt-3 max-w-md text-mist">TellPC keeps running in the tray, near the clock. Keep this PC on and unlocked while you're away.</p>
       <button class="btn-primary mt-9 px-8 py-3 text-base" data-action="finish">Open TellPC</button></div>`;
@@ -288,12 +295,12 @@ function page() {
               confirmRemove === p.id
                 ? `<span class="text-sm text-mist">Remove this phone?</span><button class="btn-ghost py-1.5" data-action="remove-cancel">Keep</button><button class="btn-danger py-1.5" data-action="remove-yes" data-id="${esc(p.id)}">Remove</button>`
                 : `<button class="btn-ghost py-1.5" data-action="${renaming === p.id ? "rename-save" : "rename"}" data-id="${esc(p.id)}">${renaming === p.id ? "Save" : "Rename"}</button><button class="btn-ghost py-1.5 text-[#ffb4b6]" data-action="remove" data-id="${esc(p.id)}">Remove</button>`;
-            return `<div class="card flex items-center gap-4 p-4"><div class="grid h-11 w-11 place-items-center rounded-xl bg-violet/15 text-xl ring-1 ring-violet/30">📱</div>
+            return `<div class="card flex items-center gap-4 p-4"><div class="grid h-11 w-11 place-items-center rounded-xl bg-violet/15 text-violet ring-1 ring-violet/30">${svg(icon.phone)}</div>
               <div class="min-w-0 flex-1">${name}<div class="text-sm text-mist">Added ${ago(p.added)} · last active ${ago(p.lastSeen)}</div></div>
               <div class="flex items-center gap-2">${actions}</div></div>`;
           })
           .join("")
-      : `<div class="card flex flex-col items-center p-12 text-center"><div class="text-4xl">📱</div><p class="mt-3 font-semibold">No phones yet</p><p class="text-mist">Pair the phone you'll use to control this PC.</p></div>`;
+      : `<div class="card flex flex-col items-center p-12 text-center"><div class="grid h-14 w-14 place-items-center rounded-2xl bg-violet/15 text-violet ring-1 ring-violet/30">${svg(icon.phone, "h-7 w-7")}</div><p class="mt-3 font-semibold">No phones yet</p><p class="text-mist">Pair the phone you'll use to control this PC.</p></div>`;
     return header("Devices", "Phones that can control this PC.", `<button class="btn-primary" data-action="pair">Pair a phone</button>`) + `<div class="space-y-3">${rows}</div>`;
   }
   if (view === "activity") {
@@ -329,6 +336,7 @@ function page() {
       `<div class="card divide-y divide-line px-5">
         ${row("Allow remote control", "Turn off to block every request from your phones.", toggle("enabled", s.enabled))}
         ${row("Start with Windows", s.canStartAtLogin ? "TellPC starts quietly in the tray when you sign in." : "Available in the installed app.", toggle("startAtLogin", s.startAtLogin, !s.canStartAtLogin))}
+        ${row("TellPC pointer", "Show TellPC's animated pointer instead of the normal one while a request runs.", toggle("showPointer", s.showPointer))}
         ${row("Automatic updates", "Download new versions in the background and install on restart.", toggle("autoUpdate", s.autoUpdate))}
       </div>
       <h2 class="mt-8 mb-3 font-semibold">Ask the phone before</h2><div class="grid gap-3 md:grid-cols-2">${modes}</div>
@@ -351,7 +359,7 @@ function page() {
     : "";
   const upd =
     s.update?.status === "ready"
-      ? `<div class="card mt-5 flex items-center gap-4 p-5 ring-violet/50"><span class="text-xl">✨</span><div class="flex-1"><div class="font-semibold">TellPC ${esc(s.update.version)} is ready</div><div class="text-sm text-mist">Restart to finish updating.</div></div><button class="btn-primary" data-action="install-update">Restart now</button></div>`
+      ? `<div class="card mt-5 flex items-center gap-4 p-5 ring-violet/50"><span class="text-violet">${svg(icon.sparkles, "h-6 w-6")}</span><div class="flex-1"><div class="font-semibold">TellPC ${esc(s.update.version)} is ready</div><div class="text-sm text-mist">Restart to finish updating.</div></div><button class="btn-primary" data-action="install-update">Restart now</button></div>`
       : "";
   const tile = (title, value, action, label) => `<div class="card flex flex-col p-5"><div class="text-sm text-mist">${title}</div><div class="mt-1 text-lg font-semibold">${value}</div>
     <button class="mt-auto self-start pt-4 text-sm text-violet hover:underline" data-action="nav" data-view="${action}">${label} →</button></div>`;
@@ -375,17 +383,29 @@ function pairModal() {
   return `<div class="fixed inset-0 z-40 grid place-items-center bg-black/70 p-6 backdrop-blur-sm">
     <div class="w-full max-w-3xl rounded-3xl bg-ink-2 p-8 ring-1 ring-white/10 fade-in">
       <div class="mb-6 flex items-start justify-between"><div><h2 class="text-2xl font-semibold">Pair a phone</h2><p class="text-mist">Scan the code with the phone you want to add.</p></div>
-      <button class="btn-ghost px-3" data-action="close-modal" aria-label="Close">✕</button></div>${pairPanel()}
+      <button class="btn-ghost px-3" data-action="close-modal" aria-label="Close">${svg(icon.close)}</button></div>${pairPanel()}
       ${state.phones.length > pairedFrom && !state.pairing ? `<div class="mt-6 text-right"><button class="btn-primary" data-action="close-modal">Done</button></div>` : ""}
     </div></div>`;
 }
 
 // ---------- rendering and actions ----------
 
+let lastHtml = "";
+let lastScreen = "";
 function render() {
   if (!state) return;
+  const html = state.setupDone ? dashboard() : setup();
+  // Nothing visible changed: leave the page alone, so it doesn't flicker.
+  if (html === lastHtml) return;
+  lastHtml = html;
+  const screen = `${state.setupDone}:${view}:${modal}`;
+  if (screen !== lastScreen) {
+    lastScreen = screen;
+    root.classList.add("enter");
+    setTimeout(() => root.classList.remove("enter"), 400);
+  }
   const focused = document.activeElement?.dataset?.field || document.activeElement?.dataset?.rename;
-  root.innerHTML = state.setupDone ? dashboard() : setup();
+  root.innerHTML = html;
   // The page's CSP blocks style attributes, so widths are set here instead.
   for (const bar of root.querySelectorAll("[data-progress]")) bar.style.width = Number(bar.dataset.progress) * 100 + "%";
   if (focused) {

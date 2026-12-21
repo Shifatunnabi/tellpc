@@ -34,6 +34,7 @@ import {
 import { RelayClient } from "../shared/relay-client.mjs";
 import { APPROVALS, createAgent } from "./agent.mjs";
 import { AI, createAI } from "./ai.mjs";
+import { createPointer } from "./pointer.mjs";
 import { createScreen } from "./screen.mjs";
 import { createStore, migrateFrom } from "./store.mjs";
 import * as win from "./windows.mjs";
@@ -55,7 +56,7 @@ if (!app.requestSingleInstanceLock()) app.quit();
 app.setAppUserModelId("dev.tellpc.bridge");
 app.setName("TellPC");
 
-let store, settings, identity, myId, myAgree, relay, tray, screen, ai, lock;
+let store, settings, identity, myId, myAgree, relay, tray, screen, ai, lock, pointer;
 let phones = [];
 const channels = new Map(); // phone ID -> Channel
 let agent = null;
@@ -87,6 +88,7 @@ function snapshot() {
     approvalModes: APPROVALS,
     setupDone: settings.setupDone,
     autoUpdate: settings.autoUpdate,
+    showPointer: settings.showPointer !== false,
     startAtLogin: loginEnabled(),
     canStartAtLogin: app.isPackaged,
     ai: {
@@ -244,6 +246,9 @@ function handleIpc() {
     } else if (key === "autoUpdate" && typeof value === "boolean") {
       settings.autoUpdate = value;
       if (value) checkForUpdates();
+    } else if (key === "showPointer" && typeof value === "boolean") {
+      settings.showPointer = value;
+      if (!value) pointer.stop();
     } else if (key === "startAtLogin" && typeof value === "boolean") {
       setLogin(value);
     } else throw Error("Unknown setting.");
@@ -392,6 +397,10 @@ async function runCommand(phone, m) {
   store.log({ phone: phoneName(phone), event: "request", text });
   notify();
   showBanner(`Working on a request from ${phoneName(phone)}…`);
+  if (settings.showPointer !== false) {
+    pointer.start();
+    pointer.phase("thinking");
+  }
   await sendTo(phone, { t: "job", id, state: "started", text });
 
   let result;
@@ -409,7 +418,14 @@ async function runCommand(phone, m) {
     });
     result = await agent.run(text, {
       event: (event) => {
+        if (event.type === "action") {
+          const actions = (event.steps || []).map((s) => s.action);
+          pointer.phase(
+            actions.some((a) => a.includes("click")) ? "clicking" : actions.some((a) => KEYBOARD.has(a)) ? "typing" : "thinking",
+          );
+        }
         if (event.type === "status") {
+          if (/look|think|check/i.test(event.text)) pointer.phase("thinking");
           showBanner(event.text);
           job.status = event.text;
           notify();
@@ -425,6 +441,7 @@ async function runCommand(phone, m) {
   }
   store.log({ phone: phoneName(phone), event: "result", ok: result.ok, text: result.text ?? result.message });
   job = null;
+  pointer.stop();
   hideBanner();
   notify();
   await sendTo(phone, { t: "job", id, state: "finished", ok: result.ok });
@@ -460,6 +477,7 @@ async function askPhone(phone, jobId, steps, signal, reasons = []) {
   if (signal?.aborted) throw Error("Cancelled");
   const aid = randomToken(9);
   showBanner(`Waiting for Allow on ${phoneName(phone)}…`);
+  pointer.phase("waiting");
   const { items, window, lines } = await describeBatch(steps, signal);
   store.log({ phone: phoneName(phone), event: "approval", steps: lines, window });
   return new Promise((resolve, reject) => {
@@ -476,6 +494,7 @@ async function askPhone(phone, jobId, steps, signal, reasons = []) {
       if (error) reject(error);
       else {
         showBanner("Allowed on the phone. Working…");
+        pointer.phase("thinking");
         resolve();
       }
     }
@@ -660,6 +679,9 @@ app
   .whenReady()
   .then(async () => {
     lock = opensky.checkVersion();
+    // Puts back the system pointer if TellPC ever exited while hiding it.
+    win.restoreSystemCursors();
+    pointer = createPointer();
     for (const old of ["OpenDesk", "opendesk-bridge"])
       migrateFrom(path.join(app.getPath("appData"), old), app.getPath("userData"));
     store = createStore(app.getPath("userData"));
@@ -707,6 +729,14 @@ app
 
 app.on("before-quit", () => {
   stopJob("The PC app is closing.");
+  pointer?.stop();
   relay?.stop();
   agent?.close();
+});
+
+// Never leave the system pointer hidden, whatever way TellPC exits.
+process.on("exit", () => {
+  try {
+    win.restoreSystemCursors();
+  } catch {}
 });

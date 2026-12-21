@@ -75,7 +75,7 @@ function ago(iso) {
 function toast(text, kind = "info") {
   const el = document.createElement("div");
   el.className =
-    "fade-in pointer-events-auto w-full max-w-md rounded-2xl px-4 py-3 text-sm shadow-2xl ring-1 " +
+    "fade-in always pointer-events-auto w-full max-w-md rounded-2xl px-4 py-3 text-sm shadow-2xl ring-1 " +
     (kind === "error" ? "bg-[#2a1215] text-[#ffb4b6] ring-rose/40" : "bg-ink-3 text-white ring-white/10");
   el.textContent = text;
   document.getElementById("toasts").append(el);
@@ -306,39 +306,74 @@ function onEvent(id, event) {
   } else if (event.type === "error") line(id, "error", event.message || "That didn't work.");
 }
 
+// ---------- icons (stroke icons, 24×24) ----------
+
+const ICONS = {
+  monitor: "M3 4h18v12H3zM8 20h8M12 16v4",
+  link: "M10 13a5 5 0 007 0l3-3a5 5 0 00-7-7l-1 1M14 11a5 5 0 00-7 0l-3 3a5 5 0 007 7l1-1",
+  plus: "M12 5v14M5 12h14",
+  camera: "M4 8h3l2-3h6l2 3h3v11H4zM12 17a4 4 0 100-8 4 4 0 000 8z",
+  settings:
+    "M12 15a3 3 0 100-6 3 3 0 000 6zM19 12a7 7 0 00-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 00-2-1.2L14 3h-4l-.5 2.6a7 7 0 00-2 1.2l-2.4-1-2 3.4 2 1.6a7 7 0 000 2.4l-2 1.6 2 3.4 2.4-1a7 7 0 002 1.2L10 21h4l.5-2.6a7 7 0 002-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2z",
+  back: "M19 12H5M12 19l-7-7 7-7",
+  more: "M5 12h.01M12 12h.01M19 12h.01",
+  send: "M22 2L11 13M22 2l-7 20-4-9-9-4z",
+  mic: "M12 2a3 3 0 00-3 3v7a3 3 0 006 0V5a3 3 0 00-3-3zM19 10v2a7 7 0 01-14 0v-2M12 19v3",
+  refresh: "M21 12a9 9 0 11-3-6.7L21 8M21 3v5h-5",
+  trash: "M3 6h18M8 6V4h8v2M6 6l1 15h10l1-15",
+  eraser: "M20 20H9L4 15l10-10 7 7-8 8M14 5l5 5",
+};
+const icon = (name, cls = "h-5 w-5") =>
+  `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${name === "more" ? 3 : 1.8}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICONS[name]}"/></svg>`;
+
 // ---------- rendering ----------
 
 function show(next, pcId) {
   view = next;
   if (pcId !== undefined) current = pcId;
   menu = false;
+  stickToBottom = true;
   render();
-  if (next === "session") {
-    window.scrollTo(0, document.body.scrollHeight);
-    if (current) send(current, { t: "hello" }, true);
-  }
+  if (next === "session" && current) send(current, { t: "hello" }, true);
 }
 
 function statusPill(l) {
   if (l.online === false) return `<span class="pill-off"><span class="dot bg-mist"></span>Offline</span>`;
-  if (l.online === null) return `<span class="pill-off"><span class="dot bg-mist"></span>Checking…</span>`;
-  if (!l.enabled) return `<span class="pill-off"><span class="dot bg-mist"></span>Remote control off</span>`;
-  if (l.busy) return `<span class="pill-busy"><span class="dot bg-amber"></span>Working</span>`;
+  if (l.online === null) return `<span class="pill-off"><span class="dot bg-mist pulse"></span>Checking</span>`;
+  if (!l.enabled) return `<span class="pill-off"><span class="dot bg-mist"></span>Off</span>`;
+  if (l.busy) return `<span class="pill-busy"><span class="dot bg-amber pulse"></span>Working</span>`;
   return `<span class="pill-online"><span class="dot bg-mint"></span>Online</span>`;
 }
 
 const logo = `<img src="/app/icon-192.png" width="32" height="32" alt="" class="rounded-xl" />`;
+const iconButton = (name, action, label, extra = "") =>
+  `<button class="grid h-10 w-10 place-items-center rounded-xl text-mist ring-1 ring-white/10 transition hover:bg-white/5 hover:text-white active:scale-95" data-action="${action}" aria-label="${label}" ${extra}>${icon(name)}</button>`;
 
-function topbar(left, right = "") {
-  return `<header class="sticky top-0 z-20 flex items-center gap-3 border-b border-line bg-ink/85 px-4 pb-3 pt-[max(12px,env(safe-area-inset-top))] backdrop-blur-xl">${left}<div class="ml-auto flex items-center gap-2">${right}</div></header>`;
+function topbar(left, right = "", after = "") {
+  return `<header class="relative z-30 flex shrink-0 items-center gap-3 border-b border-line bg-ink/85 px-4 pb-3 pt-[max(12px,env(safe-area-inset-top))] backdrop-blur-xl">${left}<div class="ml-auto flex items-center gap-2">${right}</div>${after}</header>`;
 }
 
+let lastHtml = "";
+let lastScreen = "";
+let stickToBottom = true;
+
 function render() {
-  // Redrawing must not lose what someone is typing.
+  const html = draw();
+  if (html === lastHtml) return; // nothing changed: no redraw, no flicker
+  lastHtml = html;
+  // Redrawing must not lose what someone is typing, or where the chat is scrolled.
   const active = document.activeElement;
-  const keep = active?.id && active.tagName === "INPUT" ? { id: active.id, value: active.value, at: active.selectionStart } : null;
+  const keep = active?.id && active.tagName === "INPUT" ? { id: active.id, at: active.selectionStart } : null;
   const typed = Object.fromEntries([...root.querySelectorAll("input[id]")].map((i) => [i.id, i.value]));
-  draw();
+  const feed = document.getElementById("feed");
+  if (feed) stickToBottom = feed.scrollHeight - feed.scrollTop - feed.clientHeight < 40;
+  const screen = `${view}:${current}`;
+  if (screen !== lastScreen) {
+    lastScreen = screen;
+    root.classList.add("enter");
+    setTimeout(() => root.classList.remove("enter"), 400);
+  }
+  root.innerHTML = html;
   for (const [id, value] of Object.entries(typed)) {
     const el = document.getElementById(id);
     if (el && !el.disabled) el.value = value;
@@ -348,19 +383,21 @@ function render() {
     el?.focus();
     el?.setSelectionRange?.(keep.at, keep.at);
   }
-}
-
-function draw() {
-  if (view === "loading") root.innerHTML = `<div class="m-auto text-mist">Starting…</div>`;
-  else if (view === "message") root.innerHTML = `<div class="m-auto max-w-sm p-6 text-center">${logo}<p class="mt-4 text-mist">${esc(message)}</p></div>`;
-  else if (view === "pair") root.innerHTML = pairView();
-  else if (view === "settings") root.innerHTML = settingsView();
-  else if (view === "session" && pcById(current)) root.innerHTML = sessionView();
-  else root.innerHTML = homeView();
   for (const ring of root.querySelectorAll("[data-fx]")) {
     ring.style.left = Number(ring.dataset.fx) * 100 + "%";
     ring.style.top = Number(ring.dataset.fy) * 100 + "%";
   }
+  const newFeed = document.getElementById("feed");
+  if (newFeed && stickToBottom) newFeed.scrollTop = newFeed.scrollHeight;
+}
+
+function draw() {
+  if (view === "loading") return `<div class="m-auto text-mist">Starting…</div>`;
+  if (view === "message") return `<div class="m-auto max-w-sm p-6 text-center">${logo}<p class="mt-4 text-mist">${esc(message)}</p></div>`;
+  if (view === "pair") return pairView();
+  if (view === "settings") return settingsView();
+  if (view === "session" && pcById(current)) return sessionView();
+  return homeView();
 }
 
 function homeView() {
@@ -369,36 +406,35 @@ function homeView() {
         .map((p) => {
           const l = liveOf(p.id);
           return `<button class="card flex w-full items-center gap-4 p-4 text-left transition active:scale-[0.99]" data-action="open" data-id="${esc(p.id)}">
-            <div class="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-violet/15 text-2xl ring-1 ring-violet/30">💻</div>
+            <div class="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-violet/15 text-violet ring-1 ring-violet/30">${icon("monitor", "h-6 w-6")}</div>
             <div class="min-w-0 flex-1"><div class="truncate font-semibold">${esc(p.name)}</div>
               <div class="truncate text-sm text-mist">${esc(p.ai || "TellPC")} · ${l.online ? "online now" : ago(p.lastSeen)}</div></div>
             ${l.approval ? `<span class="pill-busy">Needs you</span>` : statusPill(l)}
           </button>`;
         })
         .join("")
-    : `<div class="card p-6 text-center"><div class="text-4xl">💻</div><p class="mt-3 font-semibold">No PCs yet</p>
+    : `<div class="card p-6 text-center"><div class="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-violet/15 text-violet ring-1 ring-violet/30">${icon("monitor", "h-6 w-6")}</div>
+        <p class="mt-3 font-semibold">No PCs yet</p>
         <p class="mt-1 text-sm text-mist">Install TellPC on your PC, choose <b class="text-white">Pair a phone</b>, and scan the code with this phone's camera.</p></div>`;
-  return (
-    topbar(
-      `${logo}<div class="text-lg font-semibold">Tell<span class="text-violet">PC</span></div>`,
-      `<button class="btn-ghost px-3 py-2" data-action="settings" aria-label="Settings">⚙︎</button>`,
-    ) +
-    `<main class="flex-1 space-y-3 px-4 py-5 fade-in">
+  return `<div class="flex min-h-[100dvh] flex-col">${topbar(
+    `${logo}<div class="text-lg font-semibold">Tell<span class="text-violet">PC</span></div>`,
+    iconButton("settings", "settings", "Settings"),
+  )}
+    <main class="flex-1 space-y-3 px-4 py-5 fade-in">
       <div class="flex items-end justify-between"><div><p class="kicker">Your PCs</p><h1 class="mt-1 text-2xl font-semibold">Which PC?</h1></div>
       ${relayState === "online" ? "" : `<span class="pill-off"><span class="dot bg-mist pulse"></span>Connecting</span>`}</div>
       ${cards}
-      <div class="card mt-2 flex items-center gap-3 p-4 text-sm text-mist"><span class="text-xl">➕</span><div><b class="text-white">Add a PC:</b> open TellPC on that PC, choose Pair a phone, and scan the code with your camera.</div></div>
-    </main>`
-  );
+      <div class="card mt-2 flex items-start gap-3 p-4 text-sm text-mist"><span class="mt-0.5 text-violet">${icon("plus")}</span>
+        <div><b class="text-white">Add a PC:</b> open TellPC on that PC, choose Pair a phone, and scan the code with your camera.</div></div>
+    </main></div>`;
 }
 
 function pairView() {
   const p = pending || {};
   const sent = p.key && !p.failed;
-  return (
-    topbar(`${logo}<div class="font-semibold">Pair with your PC</div>`) +
-    `<main class="flex flex-1 flex-col justify-center px-5 py-8 fade-in">
-      <div class="mx-auto grid h-16 w-16 place-items-center rounded-3xl bg-violet/15 text-3xl ring-1 ring-violet/30">🔗</div>
+  return `<div class="flex min-h-[100dvh] flex-col">${topbar(`${logo}<div class="font-semibold">Pair with your PC</div>`)}
+    <main class="flex flex-1 flex-col justify-center px-5 py-8 fade-in">
+      <div class="mx-auto grid h-16 w-16 place-items-center rounded-3xl bg-violet/15 text-violet ring-1 ring-violet/30">${icon("link", "h-7 w-7")}</div>
       <h1 class="mt-6 text-center text-2xl font-semibold">Connect this phone</h1>
       <p class="mt-2 text-center text-mist">Give it a name. Your PC shows it when it asks you to confirm.</p>
       <label class="mt-8 block"><span class="label">Phone name</span>
@@ -406,26 +442,26 @@ function pairView() {
       <button class="btn-primary mt-4 w-full py-3 text-base" data-action="pair" ${sent ? "disabled" : ""}>${sent ? "Waiting for your PC…" : "Pair"}</button>
       ${p.status ? `<p class="mt-4 flex items-center justify-center gap-2 text-center text-sm ${p.failed ? "text-amber" : "text-mist"}">${sent ? `<span class="dot bg-violet pulse"></span>` : ""}${esc(p.status)}</p>` : ""}
       ${pcs.length ? `<button class="btn-ghost mx-auto mt-6" data-action="cancel-pair">Cancel</button>` : ""}
-    </main>`
-  );
+    </main></div>`;
 }
 
 function settingsView() {
-  return (
-    topbar(`<button class="btn-ghost px-3 py-2" data-action="home" aria-label="Back">←</button><div class="font-semibold">Settings</div>`) +
-    `<main class="flex-1 space-y-4 px-4 py-5 fade-in">
+  return `<div class="flex min-h-[100dvh] flex-col">${topbar(`${iconButton("back", "home", "Back")}<div class="font-semibold">Settings</div>`)}
+    <main class="flex-1 space-y-4 px-4 py-5 fade-in">
       <div class="card p-4"><label><span class="label">This phone's name</span><input class="field" id="settings-name" maxlength="40" value="${esc(phoneName)}" placeholder="My phone" /></label>
         <p class="mt-2 text-xs text-mist">Used the next time you pair. Rename it on a PC under Devices.</p>
         <button class="btn-ghost mt-3" data-action="save-name">Save</button></div>
-      <div class="card divide-y divide-line">${pcs
-        .map(
-          (p) => `<div class="flex items-center gap-3 p-4"><div class="min-w-0 flex-1"><div class="truncate font-medium">${esc(p.name)}</div><div class="text-xs text-mist">${esc(p.version ? "TellPC " + p.version : "")}</div></div>
+      <div class="card divide-y divide-line">${
+        pcs
+          .map(
+            (p) => `<div class="flex items-center gap-3 p-4"><div class="min-w-0 flex-1"><div class="truncate font-medium">${esc(p.name)}</div><div class="text-xs text-mist">${esc(p.version ? "TellPC " + p.version : "")}</div></div>
           <button class="btn-ghost py-1.5 text-[#ffb4b6]" data-action="forget" data-id="${esc(p.id)}">Remove</button></div>`,
-        )
-        .join("") || `<p class="p-4 text-sm text-mist">No PCs paired.</p>`}</div>
+          )
+          .join("") || `<p class="p-4 text-sm text-mist">No PCs paired.</p>`
+      }</div>
+      <div class="card p-4 text-sm text-mist"><b class="text-white">Voice:</b> hold the microphone button and speak. Your words are turned into text by this phone's speech recognition (Google on Android, Apple on iPhone), then sent to your PC encrypted.</div>
       <p class="text-center text-xs text-mist">TellPC · end-to-end encrypted · <span class="select-all">${esc(myId?.slice(0, 8) || "")}</span></p>
-    </main>`
-  );
+    </main></div>`;
 }
 
 function sessionView() {
@@ -440,42 +476,69 @@ function sessionView() {
       return `<li class="px-1 text-sm text-mist">${esc(f.text)}</li>`;
     })
     .join("");
-  const recent = l.history.slice(0, 4);
-  const chips = [["📷 Show my screen", "__screen"], ...recent.map((t) => [t, t])]
-    .map(([label, value]) => `<button class="shrink-0 rounded-full bg-white/5 px-3 py-1.5 text-sm text-mist ring-1 ring-white/10 active:bg-white/10" data-action="chip" data-value="${esc(value)}">${esc(label.length > 34 ? label.slice(0, 33) + "…" : label)}</button>`)
-    .join("");
-  return (
-    topbar(
-      `<button class="btn-ghost px-3 py-2" data-action="home" aria-label="All PCs">←</button>
-       <div class="min-w-0"><div class="truncate font-semibold">${esc(p.name)}</div><div class="text-xs text-mist">${esc(p.ai || "")}</div></div>`,
-      `${statusPill(l)}<button class="btn-ghost px-3 py-2" data-action="menu" aria-label="More">⋯</button>`,
-    ) +
-    (menu
-      ? `<div class="mx-4 mt-2 card divide-y divide-line fade-in"><button class="w-full p-3 text-left" data-action="screen">Show my PC's screen</button>
-          <button class="w-full p-3 text-left" data-action="clear">Clear conversation</button>
-          <button class="w-full p-3 text-left text-[#ffb4b6]" data-action="forget" data-id="${esc(p.id)}">Remove this PC</button></div>`
-      : "") +
-    `<main class="flex-1 space-y-3 px-4 py-4">
-      <button class="card relative block w-full overflow-hidden" data-action="screen" aria-label="Refresh the screenshot">
-        ${l.shot ? `<img src="${l.shot}" alt="Your PC's screen" class="block w-full" /><span class="absolute bottom-2 right-2 rounded-lg bg-black/60 px-2 py-0.5 text-xs">${new Date(l.shotAt).toLocaleTimeString()} · tap to refresh</span>`
-          : `<div class="grid h-32 place-items-center text-sm text-mist">Tap to see your PC's screen</div>`}
+  const chips = [
+    `<button class="flex shrink-0 items-center gap-1.5 rounded-full bg-white/5 px-3 py-1.5 text-sm text-mist ring-1 ring-white/10 active:bg-white/10" data-action="screen">${icon("camera", "h-4 w-4")}Show my screen</button>`,
+    ...l.history
+      .slice(0, 4)
+      .map(
+        (t) =>
+          `<button class="shrink-0 rounded-full bg-white/5 px-3 py-1.5 text-sm text-mist ring-1 ring-white/10 active:bg-white/10" data-action="chip" data-value="${esc(t)}">${esc(t.length > 34 ? t.slice(0, 33) + "…" : t)}</button>`,
+      ),
+  ].join("");
+  const dropdown = menu
+    ? `<div class="absolute right-4 top-full z-40 mt-2 w-60 overflow-hidden rounded-2xl bg-ink-3 py-1 shadow-2xl ring-1 ring-white/10" data-menu role="menu">
+        <button class="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-white/5" data-action="screen" role="menuitem">${icon("refresh", "h-4 w-4 text-mist")}Refresh screen</button>
+        <button class="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-white/5" data-action="clear" role="menuitem">${icon("eraser", "h-4 w-4 text-mist")}Clear conversation</button>
+        <div class="my-1 border-t border-line"></div>
+        <button class="flex w-full items-center gap-3 px-4 py-3 text-left text-[#ffb4b6] hover:bg-white/5" data-action="forget" data-id="${esc(p.id)}" role="menuitem">${icon("trash", "h-4 w-4")}Remove this PC</button>
+      </div>`
+    : "";
+  return `<div class="flex h-[100dvh] flex-col overflow-hidden">
+    ${topbar(
+      `${iconButton("back", "home", "All PCs")}
+       <div class="min-w-0"><div class="truncate font-semibold">${esc(p.name)}</div><div class="truncate text-xs text-mist">${esc(p.ai || "")}</div></div>`,
+      `${statusPill(l)}${iconButton("more", "menu", "More", `aria-expanded="${menu}" data-menu`)}`,
+      dropdown,
+    )}
+    <section class="shrink-0 px-4 pt-3">
+      <button class="card relative block w-full overflow-hidden bg-black" data-action="screen" aria-label="Refresh the screenshot">
+        ${
+          l.shot
+            ? `<img src="${l.shot}" alt="Your PC's screen" class="mx-auto block max-h-[30dvh] w-full object-contain" /><span class="absolute bottom-2 right-2 rounded-lg bg-black/70 px-2 py-0.5 text-xs">${new Date(l.shotAt).toLocaleTimeString()} · tap to refresh</span>`
+            : `<div class="flex h-24 items-center justify-center gap-2 text-sm text-mist">${icon("camera", "h-4 w-4")}Tap to see your PC's screen</div>`
+        }
       </button>
-      <ol class="space-y-2">${feed || `<li class="py-6 text-center text-sm text-mist">Tell ${esc(p.name)} what to do. It asks you before anything important.</li>`}</ol>
-      ${l.approval ? approvalCard(l.approval) : ""}
-    </main>
-    <footer class="sticky bottom-0 border-t border-line bg-ink/90 px-4 pb-[max(12px,env(safe-area-inset-bottom))] pt-3 backdrop-blur-xl">
+    </section>
+    <ol id="feed" class="min-h-0 flex-1 space-y-2 overflow-y-auto px-4 py-3">
+      ${feed || `<li class="py-6 text-center text-sm text-mist">Tell ${esc(p.name)} what to do, by typing or holding the microphone. It asks you before anything important.</li>`}
+      ${l.approval ? `<li>${approvalCard(l.approval)}</li>` : ""}
+    </ol>
+    <footer class="relative shrink-0 border-t border-line bg-ink/90 px-4 pb-[max(12px,env(safe-area-inset-bottom))] pt-3 backdrop-blur-xl">
+      ${listening ? listeningPanel() : ""}
       ${l.busy ? `<button class="btn-danger mb-3 w-full py-3" data-action="stop">Stop</button>` : `<div class="-mx-4 mb-3 flex gap-2 overflow-x-auto px-4 pb-1">${chips}</div>`}
-      <form class="flex gap-2" data-form="ask"><input id="ask" class="field flex-1 text-base" placeholder="Tell your PC what to do…" autocomplete="off" maxlength="2000" enterkeyhint="send" />
-      <button class="btn-primary px-5" type="submit">Send</button></form>
-    </footer>`
-  );
+      <form class="flex items-center gap-2" data-form="ask">
+        <input id="ask" class="field flex-1 text-base" placeholder="Tell your PC what to do…" autocomplete="off" maxlength="2000" enterkeyhint="send" />
+        <button type="button" class="mic grid h-12 w-12 shrink-0 place-items-center rounded-xl ring-1 transition ${listening ? "bg-rose text-white ring-rose scale-110" : "bg-white/5 text-white ring-white/10"}" data-mic aria-label="Hold to talk">${icon("mic")}</button>
+        <button type="submit" class="btn-primary h-12 w-12 shrink-0 !p-0" aria-label="Send">${icon("send")}</button>
+      </form>
+    </footer>
+  </div>`;
+}
+
+function listeningPanel() {
+  const bars = Array.from({ length: 7 }, (_, i) => `<span class="wave" data-i="${i}"></span>`).join("");
+  return `<div class="absolute inset-x-4 bottom-full mb-3 rounded-2xl bg-ink-3/95 p-4 shadow-2xl ring-1 ring-rose/40 backdrop-blur-xl">
+    <div class="flex items-center gap-3"><div class="flex h-8 items-center gap-1">${bars}</div>
+      <div class="text-sm font-semibold">Listening…</div><div class="ml-auto text-xs text-mist">Release to send</div></div>
+    <p class="mt-2 min-h-[1.25rem] text-sm ${heard ? "text-white" : "text-mist"}">${esc(heard || "Speak now")}</p>
+  </div>`;
 }
 
 function approvalCard(a) {
   const items = Array.isArray(a.items) ? a.items : (a.steps || []).map((text) => ({ text }));
   const isJpeg = (v) => typeof v === "string" && v.startsWith("data:image/jpeg;base64,");
   const frac = (v) => (Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 0.5);
-  return `<div class="fade-in rounded-2xl bg-amber/[0.07] p-4 ring-2 ring-amber/70" role="alertdialog">
+  return `<div class="rounded-2xl bg-amber/[0.07] p-4 ring-2 ring-amber/70" role="alertdialog">
     <div class="font-semibold">Allow this on your PC?</div>
     ${Array.isArray(a.reasons) && a.reasons.length ? `<div class="mt-1 text-sm font-semibold text-amber">${esc(a.reasons.join(" "))}</div>` : ""}
     <ul class="mt-3 space-y-3 text-sm">${items
@@ -500,6 +563,76 @@ function formatted(text) {
     .replace(/`([^`\n]+)`/g, '<code class="rounded bg-white/10 px-1">$1</code>');
 }
 
+// ---------- voice: hold to talk ----------
+// The phone's own speech recognition (Google on Android, Apple on iPhone)
+// turns speech into text. Only the text goes to the PC, encrypted.
+
+const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+let listening = false;
+let heard = "";
+let recognition = null;
+let finalText = "";
+let cancelled = false;
+
+function startListening() {
+  if (!Recognition) return toast("Voice needs Chrome on Android or Safari on iPhone. You can still type.", "error");
+  if (listening || !current) return;
+  if (liveOf(current).busy) return toast("Your PC is still working. Wait, or tap Stop.");
+  listening = true;
+  heard = "";
+  finalText = "";
+  cancelled = false;
+  navigator.vibrate?.(15);
+  recognition = new Recognition();
+  recognition.lang = navigator.language || "en-US";
+  recognition.interimResults = true;
+  recognition.continuous = true;
+  recognition.onresult = (e) => {
+    let interim = "";
+    finalText = "";
+    for (const r of e.results) (r.isFinal ? (finalText += r[0].transcript) : (interim += r[0].transcript));
+    heard = (finalText + " " + interim).trim();
+    render();
+  };
+  recognition.onerror = (e) => {
+    cancelled = true; // the error message is enough; don't also say "didn't catch that"
+    if (e.error === "not-allowed" || e.error === "service-not-allowed")
+      toast("Allow the microphone for this page to use voice.", "error");
+    else if (e.error !== "aborted" && e.error !== "no-speech") toast("Voice stopped: " + e.error, "error");
+  };
+  recognition.onend = () => {
+    const text = (finalText || heard).trim();
+    listening = false;
+    heard = "";
+    recognition = null;
+    render();
+    if (cancelled) return;
+    if (text) ask(text);
+    else toast("Didn't catch that. Hold the button while you speak.");
+  };
+  try {
+    recognition.start();
+  } catch {
+    listening = false;
+  }
+  render();
+}
+
+function stopListening(cancel = false) {
+  if (!listening || !recognition) return;
+  cancelled = cancel;
+  recognition.stop();
+}
+
+root.addEventListener("pointerdown", (e) => {
+  if (!e.target.closest("[data-mic]")) return;
+  e.preventDefault();
+  startListening();
+});
+for (const type of ["pointerup", "pointercancel"])
+  window.addEventListener(type, (e) => listening && stopListening(type === "pointercancel"));
+root.addEventListener("contextmenu", (e) => e.target.closest("[data-mic]") && e.preventDefault());
+
 // ---------- actions ----------
 
 async function ask(text) {
@@ -512,7 +645,7 @@ async function ask(text) {
   l.history = [text, ...l.history.filter((h) => h !== text)].slice(0, 20);
   save("history:" + current, l.history);
   render();
-  window.scrollTo(0, document.body.scrollHeight);
+  stickToBottom = true;
 }
 
 root.addEventListener("submit", (e) => {
@@ -524,6 +657,11 @@ root.addEventListener("submit", (e) => {
 });
 
 root.addEventListener("click", async (e) => {
+  // A tap outside the open menu closes it.
+  if (menu && !e.target.closest("[data-menu]")) {
+    menu = false;
+    render();
+  }
   const t = e.target.closest("[data-action]");
   if (!t) return;
   const { action, id } = t.dataset;
