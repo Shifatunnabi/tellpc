@@ -1,23 +1,21 @@
-<p align="center">
-  <img src="brand/png/tellpc-192.png" width="104" height="104" alt="TellPC">
-</p>
+<img src="brand/png/tellpc-192.png" align="left" width="132" height="132" alt="TellPC logo">
 
-<h1 align="center">TellPC</h1>
+<h1>TellPC</h1>
 
-<p align="center">
-  <b>Your PC, from your pocket.</b><br>
-  Tell your computer what to do from your phone, by text or voice.<br>
-  An AI agent on your PC does the work, and asks you before anything important.
-</p>
+<h3>Control your PC from anywhere<br>using voice from your phone</h3>
 
-<p align="center">
+<br clear="left">
+
+<p>Tell your computer what to do, by voice or text. An AI agent on your PC does the work, and asks you before anything important.</p>
+
+<p>
   <a href="https://github.com/Shifatunnabi/tellpc/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/Shifatunnabi/tellpc?color=7c6cff&label=download"></a>
   <a href="https://github.com/Shifatunnabi/tellpc/actions/workflows/test.yml"><img alt="Tests" src="https://github.com/Shifatunnabi/tellpc/actions/workflows/test.yml/badge.svg"></a>
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-4f46e5"></a>
   <img alt="Windows 10/11" src="https://img.shields.io/badge/Windows-10%20%7C%2011-2b2b3c">
 </p>
 
-<p align="center">
+<p>
   <a href="https://tellpc.shifatdev.workers.dev"><b>Website</b></a> ·
   <a href="https://github.com/Shifatunnabi/tellpc/releases/latest"><b>Download for Windows</b></a> ·
   <a href="https://tellpc.shifatdev.workers.dev/app/"><b>Phone app</b></a> ·
