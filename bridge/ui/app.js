@@ -366,9 +366,10 @@ function page() {
     return header("Settings") +
       `<div class="card divide-y divide-line px-5">
         ${row("Allow remote control", "Turn off to block every request from your phones.", toggle("enabled", s.enabled))}
+        ${s.windows === false ? "" : `
         ${row("Start with Windows", s.canStartAtLogin ? "TellPC starts quietly in the tray when you sign in." : "Available in the installed app.", toggle("startAtLogin", s.startAtLogin, !s.canStartAtLogin))}
         ${row("TellPC pointer", "Show TellPC's animated pointer instead of the normal one while a request runs.", toggle("showPointer", s.showPointer))}
-        ${row("Automatic updates", "Download new versions in the background and install on restart.", toggle("autoUpdate", s.autoUpdate))}
+        ${row("Automatic updates", "Download new versions in the background and install on restart.", toggle("autoUpdate", s.autoUpdate))}`}
       </div>
       <h2 class="mt-8 mb-3 font-semibold">Ask the phone before</h2><div class="grid gap-3 md:grid-cols-2">${modes}</div>
       <h2 class="mt-8 mb-3 font-semibold">Advanced</h2>

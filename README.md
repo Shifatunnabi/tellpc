@@ -104,7 +104,7 @@ That's it. TellPC lives in the tray, updates itself, and can start with Windows 
 
 TellPC is new. It works, and it's getting better every week, but expect rough edges:
 
-- **Windows only** for the PC. The phone side works on any modern phone browser.
+- **Windows installer or [Linux from source](#linux-desktops)** for the PC. The phone side works on any modern phone browser.
 - **The installer isn't code-signed yet**, so Windows shows a warning the first time (see above).
 - **ChatGPT is the most capable choice.** Small local models (Ollama) are slower and handle simple, one-step requests best.
 - **The PC must stay unlocked**, and the agent pauses the moment you touch the mouse or keyboard there.
@@ -136,7 +136,7 @@ Found a bug or have an idea? [Open an issue](https://github.com/Shifatunnabi/tel
 | **Encryption** | Each phone and PC derive their own AES-256-GCM key (P-256 ECDH, HKDF). Messages are bound to sender and recipient and can't be read, changed, redirected or replayed by the relay. |
 | **Approvals** | Opensky's own rules decide what matters. Those steps wait for an explicit Allow from the phone that asked; silence, a timeout or a lost connection never approves. Prefer to approve everything? Switch to *Every click and keystroke* in Settings. |
 | **At the PC** | A "Controlled remotely" banner with Stop, a pause when the mouse moves, a remote-control switch, and an activity log of every request. |
-| **On disk** | The PC's private keys and any server key are encrypted with Windows DPAPI. The phone's keys can't be exported from the browser. |
+| **On disk** | The PC's private keys and any server key are encrypted through Electron safeStorage (Windows DPAPI or a Linux keyring). The phone's keys can't be exported from the browser. |
 | **Your screen** | With ChatGPT, the agent's screenshots go from your PC to OpenAI. With a local model, they never leave your computer. They never pass through the relay. |
 
 Full details and how to report a vulnerability: [SECURITY.md](SECURITY.md).
@@ -145,7 +145,7 @@ Full details and how to report a vulnerability: [SECURITY.md](SECURITY.md).
 
 | Folder | What it is |
 |---|---|
-| [`bridge/`](bridge) | The Windows desktop app (Electron): setup, dashboard, tray, pointer, and the bridge that runs requests through Opensky |
+| [`bridge/`](bridge) | The desktop app (Electron): setup, dashboard, tray, pointer, and the bridge that runs requests through Opensky |
 | [`web/`](web) | The phone app: an installable web app for any phone |
 | [`relay/`](relay), [`cloudflare/`](cloudflare) | The relay, as a Node server and as a Cloudflare Worker (plus `forwarder.mjs`, which sends the old `tellpc.shifatdev.workers.dev` address to the new one) |
 | [`shared/`](shared) | End-to-end encryption and the relay client, used by every part |
@@ -159,11 +159,12 @@ Opensky is pinned in [`opensky.lock.json`](opensky.lock.json) (currently 0.9.7) 
 
 ## Run from source
 
-Needs Windows 10/11, [Node.js](https://nodejs.org) 22.13+ and git.
+Needs Windows 10/11 or [Linux](#linux-desktops), [Node.js](https://nodejs.org) 22.13+ and git.
 
 ```sh
 npm install
 npm run setup     # fetches the pinned Opensky, installs the desktop app and Electron
+npm run build:ui
 npm test
 
 npm run bridge    # starts the desktop app
@@ -180,6 +181,16 @@ $env:TELLPC_RELAY_URL="ws://127.0.0.1:8787/relay"; $env:TELLPC_PUBLIC_URL="http:
 ```
 
 Phone browsers only allow the app's encryption on HTTPS pages (or `localhost`), so test on a real phone through the hosted relay or a tunnel such as `ngrok http 8787`.
+
+### Linux desktops
+
+Run the source commands above from your graphical session with an unlocked Secret Service or KWallet keyring. Use a desktop with tray support to reach TellPC after closing its window. Running the bridge again reopens the dashboard.
+
+- **GNOME Wayland** on Ubuntu needs `python3-gi gir1.2-gst-plugins-base-1.0 gstreamer1.0-pipewire gir1.2-atspi-2.0`. Select one display and enable **Allow Remote Interaction** in the desktop portal prompt on the PC. Screen capture and input share this permission. Sharing ends on exit or after 90 seconds of inactivity. TellPC keeps any GNOME restore token in memory until Stop, disable or exit. A later request can prompt again. Model typing pauses if AT-SPI cannot identify a single active window.
+- **X11** uses `xdotool` and `ffmpeg` with X11 capture support.
+- **Hyprland** uses one active output, `hyprctl`, `grim`, `wtype`, XWayland and `wlrctl`.
+
+Linux uses the normal system pointer and Opensky's supported apps and shortcuts. Start menu lookup, winget, automatic updates and login settings are Windows features. The status banner may appear in Linux screenshots.
 
 ### Useful scripts
 

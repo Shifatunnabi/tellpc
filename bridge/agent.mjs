@@ -29,6 +29,8 @@ const REASONS = {
 // Where Chrome usually lives. Opensky starts "chrome.exe" by name, which only
 // works when its folder is on PATH, and by default it isn't.
 function findChrome() {
+  if (process.platform === "linux")
+    return ["/usr/bin/google-chrome", "/usr/bin/google-chrome-stable"].find((file) => fs.existsSync(file));
   const roots = [process.env.ProgramFiles, process.env["ProgramFiles(x86)"], process.env.LOCALAPPDATA];
   for (const root of roots.filter(Boolean)) {
     const file = path.join(root, "Google", "Chrome", "Application", "chrome.exe");
@@ -52,6 +54,8 @@ function launchDetached(file) {
 // points Opensky at the right ChatGPT connector.
 export function createAgent({ screen, ai, approvals = () => "matters" }) {
   const { provider = "chatgpt", model, customUrl, customKey, prepare } = ai;
+  const windows = process.platform === "win32";
+  const focusedApp = () => windows ? win.focusedApp() : null;
   const { cost } = opensky.cost();
   // "Only when it matters": a step is reviewed (asked about on the phone, and
   // checked against exact pictures of its target) only when Opensky's own
@@ -60,9 +64,9 @@ export function createAgent({ screen, ai, approvals = () => "matters" }) {
   opensky.setReviewRule((step, original) => {
     if (!original(step)) return false;
     if (approvals() === "all") return true;
-    return !!cost(step, { item: null, app: win.focusedApp() });
+    return !!cost(step, { item: null, app: focusedApp() });
   });
-  opensky.setAppResolver((name) => findApp(name)?.name || null);
+  if (windows) opensky.setAppResolver((name) => findApp(name)?.name || null);
   const { createSession, selectProvider } = opensky.cli();
   const { describe } = opensky.approve();
   const { createRunner } = opensky.runner();
@@ -90,7 +94,7 @@ export function createAgent({ screen, ai, approvals = () => "matters" }) {
     let kinds = [];
     if (approvals() === "all") kinds = ["all"];
     else {
-      const app = win.focusedApp();
+      const app = focusedApp();
       kinds = [...new Set(steps.map((s) => cost(s, { item: null, app })).filter(Boolean))];
     }
     if (kinds.length) {
@@ -109,23 +113,24 @@ export function createAgent({ screen, ai, approvals = () => "matters" }) {
   const createRemoteRunner = (options) => {
     const launch = createOpen({ driver: options.driver });
     async function open(name) {
-      const before = win.appWindows();
+      const before = windows && win.appWindows();
       const chrome = name === "chrome" ? findChrome() : null;
       if (chrome) await launchDetached(chrome);
       else
         await launch(name).catch((e) => {
           // Not one of Opensky's own apps: open it from the Start menu.
-          if (/Unsupported app/.test(e.message)) return openApp(name);
+          if (windows && /Unsupported app/.test(e.message)) return openApp(name);
           throw e;
         });
-      await win.focusNewWindow(before);
+      if (windows) await win.focusNewWindow(before);
     }
     // Any key or shortcut, not only the ones Opensky's driver knows.
-    opensky.widenKeys(options.driver);
+    if (windows) opensky.widenKeys(options.driver);
     return createRunner({ ...options, open });
   };
 
   const session = createSession({
+    driver: screen.driver,
     provider: chosen,
     createScreen: () => screen,
     createRunner: createRemoteRunner,

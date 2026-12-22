@@ -32,6 +32,7 @@ import {
   unseal,
 } from "../shared/crypto.mjs";
 import { RelayClient } from "../shared/relay-client.mjs";
+import { createApprovals } from "./approvals.mjs";
 import { APPROVALS, createAgent } from "./agent.mjs";
 import { AI, createAI } from "./ai.mjs";
 import { preloadApps } from "./apps.mjs";
@@ -46,6 +47,7 @@ const APPROVAL_TIMEOUT = 2 * 60 * 1000;
 const PAIRING_TIMEOUT = 10 * 60 * 1000;
 const PAIR_ANSWER_TIMEOUT = 2 * 60 * 1000;
 const MAX_COMMAND = 2000;
+const windows = process.platform === "win32";
 const HIDDEN = process.argv.includes("--hidden"); // started at Windows sign-in
 const LINKS = {
   github: "https://github.com/Shifatunnabi/tellpc",
@@ -62,7 +64,7 @@ let phones = [];
 const channels = new Map(); // phone ID -> Channel
 let agent = null;
 let job = null; // { id, phone, text, status }
-const approvals = new Map(); // approval ID -> { phone, finish }
+const approvals = createApprovals(sendTo, APPROVAL_TIMEOUT);
 let pairing = null; // { secret, expires, qr, link, busy, request, timer }
 let relayState = "offline";
 let banner = null;
@@ -91,7 +93,8 @@ function snapshot() {
     autoUpdate: settings.autoUpdate,
     showPointer: settings.showPointer !== false,
     startAtLogin: loginEnabled(),
-    canStartAtLogin: app.isPackaged,
+    windows,
+    canStartAtLogin: windows && app.isPackaged,
     ai: {
       provider: settings.provider,
       model: settings.model,
@@ -250,7 +253,7 @@ function handleIpc() {
       if (value) checkForUpdates();
     } else if (key === "showPointer" && typeof value === "boolean") {
       settings.showPointer = value;
-      if (!value) pointer.stop();
+      if (!value) pointer?.stop();
     } else if (key === "startAtLogin" && typeof value === "boolean") {
       setLogin(value);
     } else throw Error("Unknown setting.");
@@ -272,19 +275,19 @@ async function refreshChatGPT() {
 
 const loginItem = () => ({ path: process.execPath, args: ["--hidden"] });
 function loginEnabled() {
-  return app.isPackaged && app.getLoginItemSettings(loginItem()).openAtLogin;
+  return windows && app.isPackaged && app.getLoginItemSettings(loginItem()).openAtLogin;
 }
 function setLogin(enabled) {
-  if (!app.isPackaged) throw Error("Start with Windows works in the installed app.");
+  if (!windows || !app.isPackaged) throw Error("Start with Windows works in the installed app.");
   app.setLoginItemSettings({ openAtLogin: enabled, ...loginItem() });
 }
 
 function checkForUpdates() {
-  if (!app.isPackaged || !settings.autoUpdate) return;
+  if (!windows || !app.isPackaged || !settings.autoUpdate) return;
   electronUpdater.autoUpdater.checkForUpdates().catch(() => {});
 }
 function setupUpdates() {
-  if (!app.isPackaged) return;
+  if (!windows || !app.isPackaged) return;
   const { autoUpdater } = electronUpdater;
   autoUpdater.autoDownload = true;
   autoUpdater.autoInstallOnAppQuit = true;
@@ -347,14 +350,12 @@ async function onRelayMessage(from, body) {
 }
 
 async function handlePhone(phone, m) {
-  if (m.t === "hello") return sendStatus(phone);
-  if (m.t === "command") return runCommand(phone, m);
-  if (m.t === "answer") {
-    const pending = approvals.get(m.aid);
-    if (pending && pending.phone === phone)
-      pending.finish(m.allow === true ? null : Error("Refused on the phone. Nothing was sent."));
-    return;
+  if (m.t === "hello") {
+    await sendStatus(phone);
+    return approvals.restore(phone);
   }
+  if (m.t === "command") return runCommand(phone, m);
+  if (m.t === "answer") return approvals.answer(phone, m.aid, m.allow);
   if (m.t === "stop") {
     store.log({ phone: phoneName(phone), event: "stop" });
     return stopJob("Stopped from the phone.");
@@ -362,6 +363,7 @@ async function handlePhone(phone, m) {
   if (m.t === "screenshot") {
     if (!settings.enabled) return sendTo(phone, { t: "rejected", reason: "Remote control is off on the PC." });
     store.log({ phone: phoneName(phone), event: "screenshot" });
+    approvals.restore(phone);
     return sendScreenshot(phone);
   }
 }
@@ -380,6 +382,7 @@ function sendStatus(phone) {
 async function sendScreenshot(phone) {
   try {
     const image = await screen.phoneFrame();
+    if (!settings.enabled) return;
     await sendTo(phone, { t: "screenshot", image, at: Date.now() });
   } catch (e) {
     await sendTo(phone, { t: "error", message: "Couldn't take a screenshot: " + e.message });
@@ -399,7 +402,7 @@ async function runCommand(phone, m) {
   store.log({ phone: phoneName(phone), event: "request", text });
   notify();
   showBanner(`Working on a request from ${phoneName(phone)}…`);
-  if (settings.showPointer !== false) {
+  if (pointer && settings.showPointer !== false) {
     pointer.start();
     pointer.phase("thinking");
   }
@@ -420,7 +423,7 @@ async function runCommand(phone, m) {
     });
     result = await agent.run(text, {
       event: (event) => {
-        if (event.type === "action") {
+        if (pointer && event.type === "action") {
           const steps = event.steps || [];
           const actions = steps.map((s) => s.action);
           pointer.phase(
@@ -438,7 +441,7 @@ async function runCommand(phone, m) {
           }
         }
         if (event.type === "status") {
-          if (/look|think|check/i.test(event.text)) pointer.phase("thinking");
+          if (/look|think|check/i.test(event.text)) pointer?.phase("thinking");
           showBanner(event.text);
           job.status = event.text;
           notify();
@@ -454,11 +457,13 @@ async function runCommand(phone, m) {
   }
   store.log({ phone: phoneName(phone), event: "result", ok: result.ok, text: result.text ?? result.message });
   job = null;
-  pointer.stop();
+  pointer?.stop();
   hideBanner();
   notify();
   await sendTo(phone, { t: "job", id, state: "finished", ok: result.ok });
-  await sendScreenshot(phone);
+  // A failed or stopped portal must not prompt for access again on cleanup.
+  if (settings.enabled && !result.cancelled && (!screen.driver?.gnome || screen.driver.ready()))
+    await sendScreenshot(phone);
 }
 
 const approvalMode = () => (Object.hasOwn(APPROVALS, settings.approvals) ? settings.approvals : "matters");
@@ -480,7 +485,8 @@ async function describeBatch(steps, signal) {
   const items = lines.map((text) => ({ text }));
   targets.forEach(({ i }, n) => pictures[n] && (items[i].picture = pictures[n]));
   const typing = steps.some((s) => KEYBOARD.has(s.action));
-  const window = typing ? win.windowTitle(win.focused()).slice(0, 120) || "an untitled window" : null;
+  const title = typing && windows && win.windowTitle(win.focused()).slice(0, 120);
+  const window = typing ? title || "the focused window" : null;
   return { items, window, lines };
 }
 
@@ -490,37 +496,24 @@ async function askPhone(phone, jobId, steps, signal, reasons = []) {
   if (signal?.aborted) throw Error("Cancelled");
   const aid = randomToken(9);
   showBanner(`Waiting for Allow on ${phoneName(phone)}…`);
-  pointer.phase("waiting");
+  pointer?.phase("waiting");
   const { items, window, lines } = await describeBatch(steps, signal);
   store.log({ phone: phoneName(phone), event: "approval", steps: lines, window });
-  return new Promise((resolve, reject) => {
-    const timer = setTimeout(() => finish(Error("No answer from the phone in 2 minutes. Nothing was sent.")), APPROVAL_TIMEOUT);
-    const onAbort = () => finish(Error("Cancelled"));
-    signal?.addEventListener("abort", onAbort, { once: true });
-    function finish(error) {
-      if (!approvals.has(aid)) return;
-      approvals.delete(aid);
-      clearTimeout(timer);
-      signal?.removeEventListener("abort", onAbort);
-      store.log({ phone: phoneName(phone), event: error ? "refused" : "allowed" });
-      sendTo(phone, { t: "approval-closed", aid }).catch(() => {});
-      if (error) reject(error);
-      else {
-        showBanner("Allowed on the phone. Working…");
-        pointer.phase("thinking");
-        resolve();
-      }
-    }
-    approvals.set(aid, { phone, finish });
-    sendTo(phone, { t: "approval", id: jobId, aid, steps: lines, items, window, reasons }).catch(() =>
-      finish(Error("Couldn't reach the phone.")),
-    );
-  });
+  try {
+    await approvals.wait(phone, { t: "approval", id: jobId, aid, steps: lines, items, window, reasons }, signal);
+  } catch (error) {
+    store.log({ phone: phoneName(phone), event: "refused" });
+    throw error;
+  }
+  store.log({ phone: phoneName(phone), event: "allowed" });
+  showBanner("Allowed on the phone. Working…");
+  pointer?.phase("thinking");
 }
 
 function stopJob(reason) {
-  for (const pending of [...approvals.values()]) pending.finish(Error(reason));
+  approvals.cancel(reason);
   if (job) agent?.cancel();
+  screen?.close?.();
 }
 
 // ---------- pairing ----------
@@ -633,7 +626,7 @@ function showBanner(text) {
     });
     banner.setAlwaysOnTop(true, "screen-saver");
     // Keep the banner out of screenshots, so the model and the phone see the desktop.
-    banner.setContentProtection(true);
+    if (windows) banner.setContentProtection(true);
     banner.loadFile(path.join(here, "ui", "banner.html"));
     banner.webContents.once("did-finish-load", () => banner?.webContents.send("tellpc:text", bannerText));
   }
@@ -693,9 +686,11 @@ app
   .then(async () => {
     lock = opensky.checkVersion();
     // Puts back the system pointer if TellPC ever exited while hiding it.
-    win.restoreSystemCursors();
-    pointer = createPointer();
-    preloadApps();
+    if (windows) {
+      win.restoreSystemCursors();
+      pointer = createPointer();
+      preloadApps();
+    }
     for (const old of ["OpenDesk", "opendesk-bridge"])
       migrateFrom(path.join(app.getPath("appData"), old), app.getPath("userData"));
     store = createStore(app.getPath("userData"));
@@ -713,6 +708,7 @@ app
     myId = await identityId(identity);
     myAgree = await rawPublic(identity.agree);
     screen = createScreen();
+    if (screen.driver?.gnome) screen.driver.portal.ended = stopJob;
     ai = createAI({ userData: app.getPath("userData"), appData: app.getPath("appData") });
     handleIpc();
 
@@ -724,6 +720,7 @@ app
       onMessage: (from, body) => onRelayMessage(from, body),
       onState: (state) => {
         relayState = state;
+        if (state === "online") approvals.reconnect();
         notify();
         if (state === "online" && process.argv.includes("--pair") && !pairing) startPairing().catch(() => {});
       },
@@ -751,6 +748,6 @@ app.on("before-quit", () => {
 // Never leave the system pointer hidden, whatever way TellPC exits.
 process.on("exit", () => {
   try {
-    win.restoreSystemCursors();
+    if (windows) win.restoreSystemCursors();
   } catch {}
 });
