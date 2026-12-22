@@ -7,6 +7,7 @@
 // patches cost a few milliseconds each, and user32 reports the focused window.
 // Coordinates are physical pixels on the primary display, the same space
 // Opensky's input driver uses.
+import { linuxDesktop } from "./linux.mjs";
 import { nativeImage } from "electron";
 import * as opensky from "./opensky.mjs";
 import * as win from "./windows.mjs";
@@ -24,12 +25,15 @@ function picture(area) {
 }
 
 export function createScreen() {
-  if (process.platform !== "win32") throw Error("The TellPC bridge supports Windows for now.");
+  const linux = process.platform === "linux"
+    ? linuxDesktop(opensky.linuxDriver(), opensky.capture(), nativeImage)
+    : null;
+  if (!linux && process.platform !== "win32") throw Error("Unsupported desktop.");
   const { fit, region } = opensky.capture();
 
   const whole = (signal) => {
     checkSignal(signal);
-    return picture(win.bounds());
+    return linux ? linux.snapshot(signal) : picture(win.bounds());
   };
 
   // Opensky's CLI expects approvals to be typed in a terminal, so right after
@@ -45,19 +49,20 @@ export function createScreen() {
       clearTimeout(answered);
       answered = setTimeout(() => (answered = null), 1000);
     },
-    bounds: async () => win.bounds(),
-    cursor: async () => win.cursor(),
+    ...linux,
+    bounds: linux?.bounds ?? (async () => win.bounds()),
+    cursor: linux?.cursor ?? (async () => win.cursor()),
     async focus() {
       if (answered) {
         clearTimeout(answered);
         answered = null;
         return "phone";
       }
-      return win.focused();
+      return linux ? linux.focus() : win.focused();
     },
     // What the model and the phone see: the longest side at most 1440 px, as JPEG.
     async frame(signal) {
-      const image = whole(signal);
+      const image = await whole(signal);
       const { width, height } = image.getSize();
       const small = image.resize({ ...fit(width, height), quality: "good" });
       return "data:image/jpeg;base64," + small.toJPEG(78).toString("base64");
@@ -66,7 +71,7 @@ export function createScreen() {
     // relay accepts messages up to 1 MiB, and base64 plus encryption make a
     // JPEG about 1.8 times bigger. Quality drops until it fits comfortably.
     async phoneFrame(signal) {
-      const image = whole(signal);
+      const image = await whole(signal);
       const { width, height } = image.getSize();
       const scale = Math.min(1, 1280 / Math.max(width, height));
       const small = image.resize({
@@ -88,6 +93,7 @@ export function createScreen() {
         if (!Number.isFinite(r[k])) throw Error("Invalid crop region.");
       }
       checkSignal(signal);
+      if (linux) return linux.crop(r, signal);
       const b = win.bounds();
       const area = region(r, b.width, b.height);
       return "data:image/png;base64," + picture({ x: b.x + area.x, y: b.y + area.y, ...size(area) }).toPNG().toString("base64");
@@ -97,7 +103,8 @@ export function createScreen() {
     // inside each picture, from 0 to 1.
     async snippets(points, signal) {
       checkSignal(signal);
-      const b = win.bounds();
+      const image = linux && await whole(signal);
+      const b = image ? image.getSize() : win.bounds();
       return points.map(({ x, y }) => {
         const px = Math.round((x / 1000) * b.width);
         const py = Math.round((y / 1000) * b.height);
@@ -105,7 +112,7 @@ export function createScreen() {
         const h = Math.min(SNIPPET.height, b.height);
         const left = Math.min(Math.max(0, px - Math.round(w / 2)), b.width - w);
         const top = Math.min(Math.max(0, py - Math.round(h / 2)), b.height - h);
-        const part = picture({ x: b.x + left, y: b.y + top, width: w, height: h });
+        const part = image ? image.crop({ x: left, y: top, width: w, height: h }) : picture({ x: b.x + left, y: b.y + top, width: w, height: h });
         return {
           image: "data:image/jpeg;base64," + part.toJPEG(82).toString("base64"),
           fx: (px - left) / w,

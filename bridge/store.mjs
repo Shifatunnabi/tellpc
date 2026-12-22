@@ -1,9 +1,9 @@
 // What the bridge keeps on disk, in Electron's userData folder:
 //   settings.json  relay address and AI choice (plain JSON, safe to edit)
-//   identity.bin   this PC's private keys, encrypted with Windows DPAPI
+//   identity.bin   this PC's private keys, encrypted with Electron safeStorage
 //   phones.json    paired phones: ID, name and public key (no secrets)
 //   log.jsonl      every remote request and what happened
-//   secrets.bin    the custom AI server's key, encrypted with Windows DPAPI
+//   secrets.bin    the custom AI server's key, encrypted with Electron safeStorage
 import fs from "node:fs";
 import path from "node:path";
 import { safeStorage } from "electron";
@@ -70,8 +70,12 @@ export function createStore(dir) {
     },
 
     async identity() {
-      if (!(await safeStorage.isAsyncEncryptionAvailable()))
+      const linux = process.platform === "linux";
+      const available = await safeStorage.isAsyncEncryptionAvailable();
+      if (!available || (linux && safeStorage.getSelectedStorageBackend() === "basic_text")) {
+        if (linux) throw Error("Unlock Secret Service or KWallet to protect TellPC keys.");
         throw Error("Windows can't encrypt the PC's keys (DPAPI is unavailable).");
+      }
       const target = file("identity.bin");
       if (fs.existsSync(target)) {
         try {

@@ -112,6 +112,7 @@ export function widenKeys(driver) {
 }
 
 function widenApps() {
+  if (process.platform !== "win32" && !appResolver) return;
   const commands = raw("app/commands.js");
   if (commands.__tellpc) return;
   commands.__tellpc = true;
@@ -186,3 +187,4 @@ export const providers = () => load("app/providers.js");
 export const connector = () => load("app/connector.js");
 // From the app's own dependencies, so the installer bundles it.
 export const koffi = () => require("koffi");
+export const linuxDriver = () => load("app/linux.js").linux();
