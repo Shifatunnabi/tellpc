@@ -18,7 +18,7 @@
   --color-violet: #7c6cff;
   --color-indigo: #4f46e5;
   --color-amber: #f5b14c;
-  --color-mint: #3ddc97;
+  --color-mint: #7cc8ff; /* sky blue: TellPC uses no green */
 }
 
 @layer base {

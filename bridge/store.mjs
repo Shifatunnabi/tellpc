@@ -12,8 +12,8 @@ import { createIdentity, exportIdentity, importIdentity } from "../shared/crypto
 // The public relay on Cloudflare (cloudflare/worker.mjs). To use your own
 // relay instead, change both in the settings file.
 export const DEFAULT_SETTINGS = {
-  relayUrl: "wss://tellpc.shifatdev.workers.dev/relay",
-  publicUrl: "https://tellpc.shifatdev.workers.dev",
+  relayUrl: "wss://tellpc.seltiv.com/relay",
+  publicUrl: "https://tellpc.seltiv.com",
   provider: "chatgpt",
   model: "",
   enabled: true,
@@ -22,6 +22,12 @@ export const DEFAULT_SETTINGS = {
   setupDone: false,
   autoUpdate: true,
   showPointer: true,
+};
+
+// Earlier default addresses, replaced by the current ones on load.
+const OLD_DEFAULTS = {
+  relayUrl: "wss://tellpc.shifatdev.workers.dev/relay",
+  publicUrl: "https://tellpc.shifatdev.workers.dev",
 };
 
 // Before the name TellPC, the bridge kept its files in %APPDATA%\OpenDesk
@@ -62,6 +68,10 @@ export function createStore(dir) {
     settings() {
       const saved = readJson("settings.json", {});
       const merged = { ...DEFAULT_SETTINGS, ...saved };
+      // TellPC moved from tellpc.shifatdev.workers.dev to tellpc.seltiv.com.
+      // PCs still on the old default move over; a relay you set yourself stays.
+      for (const [key, old] of Object.entries(OLD_DEFAULTS))
+        if (merged[key] === old) merged[key] = DEFAULT_SETTINGS[key];
       if (JSON.stringify(saved) !== JSON.stringify(merged)) writeJson("settings.json", merged);
       return merged;
     },

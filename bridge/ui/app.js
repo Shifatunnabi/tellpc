@@ -65,6 +65,9 @@ const icon = {
   check: "M20 6L9 17l-5-5",
   phone: "M8 3h8a2 2 0 012 2v14a2 2 0 01-2 2H8a2 2 0 01-2-2V5a2 2 0 012-2zM11 18h2",
   sparkles: "M12 3l1.8 4.7L18 9.5l-4.2 1.8L12 16l-1.8-4.7L6 9.5l4.2-1.8zM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z",
+  chat: "M4 5h16v11H8l-4 4zM8 9h8M8 12h5",
+  laptop: "M4 6h16v10H4zM2 19h20",
+  server: "M4 4h16v6H4zM4 14h16v6H4zM8 7h.01M8 17h.01",
   close: "M18 6L6 18M6 6l12 12",
 };
 const svg = (d, cls = "h-5 w-5") =>
@@ -105,10 +108,13 @@ async function loadChatGPTModels() {
 function aiPanel() {
   const a = state.ai;
   draft ??= { provider: a.provider, model: a.model, customUrl: a.customUrl, customKey: "" };
-  const card = (id, title, text, badge) => `
-    <button class="choice" aria-pressed="${draft.provider === id}" data-action="pick-ai" data-id="${id}">
-      <span class="flex w-full items-center justify-between"><span class="font-semibold">${title}</span>${badge || ""}</span>
-      <span class="text-sm text-mist">${text}</span>
+  // Like a hero card: the recommended choice is large on the left, the others
+  // stacked on the right. The chosen one turns bright (.choice[aria-pressed]).
+  const card = (id, title, text, badge, ico, big) => `
+    <button class="choice ${big ? "min-h-[13.5rem] justify-between md:row-span-2" : ""}" aria-pressed="${draft.provider === id}" data-action="pick-ai" data-id="${id}">
+      <span class="flex w-full items-start justify-between gap-3"><span class="grid h-10 w-10 place-items-center rounded-xl bg-white/10 ring-1 ring-white/15">${svg(icon[ico])}</span>${badge || ""}</span>
+      <span class="mt-3 block"><span class="block ${big ? "text-2xl font-bold tracking-tight" : "font-semibold"}">${title}</span>
+      <span class="mt-1 block text-sm text-mist">${text}</span></span>
     </button>`;
   let detail = "";
   if (draft.provider === "chatgpt") {
@@ -160,10 +166,10 @@ function aiPanel() {
   }
   const testable = draft.provider !== "chatgpt";
   return `
-    <div class="grid gap-3 md:grid-cols-3">
-      ${card("chatgpt", "ChatGPT", "Use your ChatGPT plan. Best for multi-step tasks.", `<span class="pill-online">Recommended</span>`)}
-      ${card("ollama", "Local (Ollama)", "Free and private, on this PC.")}
-      ${card("custom", "Your own server", "LM Studio, vLLM or any OpenAI-compatible server.")}
+    <div class="grid gap-3 md:grid-cols-[1.15fr_1fr]">
+      ${card("chatgpt", "Use ChatGPT", "Sign in with the plan you have. Best for multi-step tasks; requests count toward your plan.", `<span class="pill bg-white/15 text-white ring-white/25">Best for most people</span>`, "chat", true)}
+      ${card("ollama", "Keep it on this PC", "Local models with Ollama. Free and private, but slower.", "", "laptop")}
+      ${card("custom", "Connect your own server", "LM Studio, vLLM or any OpenAI-compatible server.", "", "server")}
     </div>
     <div class="card mt-4 p-5">${detail}
       ${testable ? `<div class="mt-5 flex items-center gap-3 border-t border-line pt-4">
@@ -238,9 +244,9 @@ function setup() {
   if (steps[at] === "welcome")
     body = `<div class="fade-in text-center">
       <img src="../assets/icon.svg" width="84" height="84" alt="" class="mx-auto rounded-3xl shadow-[0_20px_60px_-15px_rgb(124_108_255/0.9)]" />
-      <h1 class="mt-8 text-5xl font-semibold tracking-tight">Welcome to <span class="text-gradient">TellPC</span></h1>
+      <h1 class="mt-8 text-6xl font-bold tracking-[-0.035em]">Welcome to <span class="text-gradient">TellPC</span></h1>
       <p class="mx-auto mt-4 max-w-lg text-lg text-mist">Tell this PC what to do from your phone, from anywhere. An AI agent does the work, and asks you before anything important.</p>
-      <div class="mx-auto mt-10 grid max-w-2xl gap-3 text-left sm:grid-cols-3">
+      <div class="mx-auto mt-11 grid max-w-3xl gap-4 text-left sm:grid-cols-3">
         ${[
           ["lock", "Encrypted", "Your phone and PC share a key nobody else has."],
           ["shield", "Asks first", "Sending, paying or deleting waits for your Allow."],
@@ -252,22 +258,22 @@ function setup() {
       <button class="btn-primary mt-10 px-8 py-3 text-base" data-action="go" data-view="ai">Get started</button>
     </div>`;
   else if (steps[at] === "ai")
-    body = `<div class="fade-in"><p class="kicker">Step 1 of 2</p><h2 class="mt-2 text-3xl font-semibold tracking-tight">Choose the AI that does the work</h2>
-      <p class="mt-2 text-mist">You can change this later.</p><div class="mt-8">${aiPanel()}</div>
+    body = `<div class="fade-in"><p class="kicker">Step 1 of 2</p><h2 class="mt-2 text-5xl font-bold tracking-[-0.03em]">Choose your AI</h2>
+      <p class="mt-3 text-lg text-mist">It reads your screen and works out the steps. You can switch any time.</p><div class="mt-8">${aiPanel()}</div>
       <div class="mt-8 flex justify-between"><button class="btn-ghost" data-action="go" data-view="welcome">Back</button>
       <button class="btn-primary px-6" data-action="go" data-view="pair" ${aiReady() ? "" : "disabled"}>Continue</button></div></div>`;
   else if (steps[at] === "pair")
-    body = `<div class="fade-in"><p class="kicker">Step 2 of 2</p><h2 class="mt-2 text-3xl font-semibold tracking-tight">Pair your phone</h2>
-      <p class="mt-2 text-mist">Scan the code with the phone you'll use to control this PC.</p><div class="mt-8">${pairPanel()}</div>
+    body = `<div class="fade-in"><p class="kicker">Step 2 of 2</p><h2 class="mt-2 text-5xl font-bold tracking-[-0.03em]">Pair your phone</h2>
+      <p class="mt-3 text-lg text-mist">Scan the code with the phone you'll use to control this PC.</p><div class="mt-8">${pairPanel()}</div>
       <div class="mt-8 flex justify-between"><button class="btn-ghost" data-action="go" data-view="ai">Back</button>
       <div class="flex gap-2"><button class="btn-ghost" data-action="go" data-view="done">Skip for now</button>
       <button class="btn-primary px-6" data-action="go" data-view="done" ${state.phones.length > pairedFrom ? "" : "disabled"}>Continue</button></div></div></div>`;
   else
     body = `<div class="fade-in text-center"><div class="mx-auto grid h-20 w-20 place-items-center rounded-3xl bg-mint/15 text-mint ring-1 ring-mint/30">${svg(icon.check, "h-10 w-10")}</div>
-      <h2 class="mt-7 text-4xl font-semibold tracking-tight">You're all set</h2>
+      <h2 class="mt-7 text-5xl font-bold tracking-[-0.03em]">You're all set</h2>
       <p class="mx-auto mt-3 max-w-md text-mist">TellPC keeps running in the tray, near the clock. Keep this PC on and unlocked while you're away.</p>
       <button class="btn-primary mt-9 px-8 py-3 text-base" data-action="finish">Open TellPC</button></div>`;
-  return `<div class="h-full overflow-y-auto"><div class="mx-auto max-w-4xl px-8 py-10">${bar}${body}</div></div>`;
+  return `<div class="h-full overflow-y-auto p-5"><div class="setup-panel mx-auto max-w-5xl rounded-[2rem] px-12 py-11">${bar}${body}</div></div>`;
 }
 
 // ---------- dashboard ----------
@@ -276,7 +282,7 @@ const NAV = [
   ["overview", "Overview"],
   ["devices", "Devices"],
   ["activity", "Activity"],
-  ["ai", "AI"],
+  ["ai", "AI model"],
   ["settings", "Settings"],
   ["about", "About"],
 ];
@@ -290,7 +296,7 @@ function dashboard() {
       }</button>`,
   ).join("");
   return `<div class="flex h-full">
-    <aside class="flex w-60 shrink-0 flex-col border-r border-line px-3 py-4">
+    <aside class="side m-3 mr-0 flex w-60 shrink-0 flex-col rounded-3xl px-3 py-4">
       <div class="mb-6 flex items-center gap-2.5 px-3 text-lg font-semibold"><img src="../assets/icon.svg" width="26" height="26" alt="" class="rounded-lg" /><span>Tell<span class="text-violet">PC</span></span></div>
       <nav class="space-y-1">${nav}</nav>
       <div class="mt-auto px-3"><span class="${st.pill}"><span class="dot ${st.dot}"></span>${st.text}</span></div>
@@ -301,7 +307,7 @@ function dashboard() {
 }
 
 function header(title, sub, actions = "") {
-  return `<div class="mb-7 flex items-end justify-between gap-4"><div><h1 class="text-3xl font-semibold tracking-tight">${title}</h1>${
+  return `<div class="mb-7 flex items-end justify-between gap-4"><div><h1 class="text-4xl font-bold tracking-[-0.03em]">${title}</h1>${
     sub ? `<p class="mt-1 text-mist">${sub}</p>` : ""
   }</div><div class="flex gap-2">${actions}</div></div>`;
 }
@@ -349,7 +355,7 @@ function page() {
       `<ul class="card divide-y divide-line px-5">${rows}</ul>`;
   }
   if (view === "ai")
-    return header("AI", `Now using <span class="text-white">${esc(s.ai.label)}${s.ai.model ? " · " + esc(s.ai.model) : ""}</span>.`) + aiPanel();
+    return header("AI model", `The engine behind your agent. You can switch any time. Now using <span class="text-white">${esc(s.ai.label)}${s.ai.model ? " · " + esc(s.ai.model) : ""}</span>.`) + aiPanel();
   if (view === "settings") {
     const row = (title, text, control) => `<div class="flex items-center justify-between gap-6 py-4"><div><div class="font-medium">${title}</div><div class="text-sm text-mist">${text}</div></div>${control}</div>`;
     const modes = Object.entries(s.approvalModes)
@@ -388,10 +394,10 @@ function page() {
       : "";
   const tile = (title, value, action, label) => `<div class="card flex flex-col p-5"><div class="text-sm text-mist">${title}</div><div class="mt-1 text-lg font-semibold">${value}</div>
     <button class="mt-auto self-start pt-4 text-sm text-violet hover:underline" data-action="nav" data-view="${action}">${label} →</button></div>`;
-  return `<div class="relative overflow-hidden rounded-3xl p-8 ring-1 ring-white/10 bg-[radial-gradient(600px_300px_at_90%_0%,rgb(124_108_255/0.35),transparent),linear-gradient(180deg,#121225,#0b0b16)]">
+  return `<div class="hero-panel relative overflow-hidden rounded-3xl p-8">
       <div class="flex items-start justify-between gap-6"><div>
         <span class="${st.pill}"><span class="dot ${st.dot}"></span>${st.text}</span>
-        <h1 class="mt-4 text-4xl font-semibold tracking-tight">${esc(s.pc)}</h1>
+        <h1 class="mt-4 text-5xl font-bold tracking-[-0.03em]">${esc(s.pc)}</h1>
         <p class="mt-2 max-w-md text-mist">${s.phones.length ? `${s.phones.length} phone${s.phones.length > 1 ? "s" : ""} can send requests to this PC.` : "Pair a phone to start sending requests."}</p>
       </div><div class="flex flex-col items-end gap-2"><div class="flex items-center gap-3 text-sm text-mist">Remote control ${toggle("enabled", s.enabled)}</div></div></div>
       <div class="mt-6 flex gap-2"><button class="btn-primary" data-action="pair">Pair a phone</button><button class="btn-ghost" data-action="nav" data-view="activity">View activity</button></div>
@@ -399,14 +405,14 @@ function page() {
     ${job}${upd}
     <div class="mt-5 grid gap-4 md:grid-cols-3">
       ${tile("Paired phones", s.phones.length, "devices", "Manage")}
-      ${tile("AI", esc(s.ai.label), "ai", "Change")}
+      ${tile("AI model", esc(s.ai.label), "ai", "Change")}
       ${tile("Ask the phone before", esc(s.approvalModes[s.approvals] || ""), "settings", "Settings")}
     </div>`;
 }
 
 function pairModal() {
   return `<div class="fixed inset-0 z-40 grid place-items-center bg-black/70 p-6 backdrop-blur-sm">
-    <div class="w-full max-w-3xl rounded-3xl bg-ink-2 p-8 ring-1 ring-white/10 fade-in">
+    <div class="glass-strong w-full max-w-3xl rounded-3xl p-8 fade-in">
       <div class="mb-6 flex items-start justify-between"><div><h2 class="text-2xl font-semibold">Pair a phone</h2><p class="text-mist">Scan the code with the phone you want to add.</p></div>
       <button class="btn-ghost px-3" data-action="close-modal" aria-label="Close">${svg(icon.close)}</button></div>${pairPanel()}
       ${state.phones.length > pairedFrom && !state.pairing ? `<div class="mt-6 text-right"><button class="btn-primary" data-action="close-modal">Done</button></div>` : ""}
@@ -582,8 +588,25 @@ api.onView((v) => {
 
 setInterval(() => state?.pairing && !document.activeElement?.matches("input") && render(), 30_000);
 
+// The splash (index.html) stays at least this long, then fades to the app.
+const SPLASH_MIN = matchMedia("(prefers-reduced-motion: reduce)").matches ? 250 : 1300;
+const splashStart = performance.now();
+function hideSplash() {
+  const splash = document.getElementById("splash");
+  if (!splash || splash.dataset.leaving) return;
+  splash.dataset.leaving = "1";
+  setTimeout(() => {
+    splash.classList.add("done");
+    setTimeout(() => splash.remove(), 700);
+  }, Math.max(0, SPLASH_MIN - (performance.now() - splashStart)));
+}
+
 (async () => {
-  state = await api.state();
-  view = state.setupDone ? "overview" : "welcome";
-  render();
+  try {
+    state = await api.state();
+    view = state.setupDone ? "overview" : "welcome";
+    render();
+  } finally {
+    hideSplash();
+  }
 })();

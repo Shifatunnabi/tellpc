@@ -23,6 +23,9 @@ const types = {
   ".webmanifest": "application/manifest+json",
   ".png": "image/png",
   ".svg": "image/svg+xml",
+  ".jpg": "image/jpeg",
+  ".gif": "image/gif",
+  ".mp4": "video/mp4",
   ".woff2": "font/woff2",
 };
 

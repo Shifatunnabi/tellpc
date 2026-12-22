@@ -19,7 +19,7 @@
   --color-violet: #7c6cff;
   --color-indigo: #4f46e5;
   --color-amber: #f5b14c;
-  --color-mint: #3ddc97;
+  --color-mint: #7cc8ff; /* sky blue: TellPC uses no green */
   --color-rose: #e5484d;
 }
 
@@ -127,4 +127,76 @@
 .fade-in {
     animation: none;
   }
+}
+
+/* ---------- Splash (desktop window and phone app) ----------
+   The backdrop drifts in, the logo, name and tagline rise, then the
+   splash fades to reveal the app. Removed from code once the app is ready
+   (at least ~1.3 s, so it never flashes). */
+.splash {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: #07070d;
+  transition: opacity 0.55s ease, visibility 0.55s ease;
+}
+.splash.done {
+  opacity: 0;
+  visibility: hidden;
+}
+.splash-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  animation: splash-drift 1.8s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.splash::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgb(7 7 13 / 0.35);
+}
+.splash-mark {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.1rem;
+  animation: splash-rise 0.9s 0.2s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.splash-mark img {
+  border-radius: 1.4rem;
+}
+.splash-name {
+  font-size: 1.9rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: #fff;
+}
+.splash-name span {
+  color: #8f80ff;
+}
+.splash-tagline {
+  margin-top: -0.6rem;
+  font-size: 0.95rem;
+  line-height: 1.5;
+  text-align: center;
+  color: #a1a0b8;
+}
+@keyframes splash-drift {
+  from { opacity: 0; transform: scale(1.12) translateY(2%); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes splash-rise {
+  from { opacity: 0; transform: translateY(14px) scale(0.94); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .splash-bg, .splash-mark { animation: none; }
 }

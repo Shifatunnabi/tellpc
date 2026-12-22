@@ -16,9 +16,9 @@
 </p>
 
 <p align="center">
-  <a href="https://tellpc.shifatdev.workers.dev"><b>Website</b></a> ·
+  <a href="https://tellpc.seltiv.com"><b>Website</b></a> ·
   <a href="https://github.com/Shifatunnabi/tellpc/releases/latest"><b>Download for Windows</b></a> ·
-  <a href="https://tellpc.shifatdev.workers.dev/app/"><b>Phone app</b></a> ·
+  <a href="https://tellpc.seltiv.com/app/"><b>Phone app</b></a> ·
   <a href="SECURITY.md">Security</a>
 </p>
 
@@ -44,7 +44,7 @@ No remote desktop to squint at. No mouse to drag with your thumb. **You say what
 - **You can always stop it.** Tap **Stop** on your phone. At the PC, a banner shows while TellPC works, moving the mouse pauses it, and one switch turns remote control off.
 - **Encrypted end to end.** Your phone and PC share a key nobody else has, including the relay in the middle.
 - **Your AI, your choice.** Use the **ChatGPT plan** you already pay for, and pick which ChatGPT model it uses, or keep everything on your PC with a **local model** (Ollama, LM Studio and other OpenAI-compatible servers).
-- **Nothing to install on the phone.** It's a web app: scan a QR code, add it to your home screen, done. One phone can control several PCs: the app opens on **Which PC?** so you always choose which one you're talking to, and its built-in scanner adds the next PC without leaving the app.
+- **Nothing to install on the phone.** It's a web app: scan a QR code and you're in. After pairing it offers to add itself to your home screen (on iPhone, it shows how to add it first, since Safari keeps home-screen apps separate). One phone can control several PCs: the app opens on **Which PC?** so you always choose which one you're talking to, and its built-in scanner adds the next PC without leaving the app.
 - **You can see who's driving.** While a request runs, TellPC's own animated pointer replaces the normal one and glides to wherever the agent is working: thinking, moving, clicking, typing, and an amber "waiting for you" when it needs your Allow.
 - **Free and open source.** MIT licensed, no account, no subscription.
 
@@ -68,7 +68,7 @@ No remote desktop to squint at. No mouse to drag with your thumb. **You say what
   Ask for an app you don't have. It installs it with Windows' own installer (winget), only after you say yes, then opens it.
 </p>
 
-Click one to open the full-size video, or watch them on the [TellPC website](https://tellpc.shifatdev.workers.dev/#demo). The videos are animations of the real app, made with [`media/demo.html`](media/demo.html) (`node media/render.mjs` records them, and `node media/record-hero.mjs` records the animation at the top).
+Click one to open the full-size video, or watch them on the [TellPC website](https://tellpc.seltiv.com/#demo). The videos are animations of the real app, made with [`media/demo.html`](media/demo.html) (`node media/render.mjs` records them, and `node media/record-hero.mjs` records the animation at the top).
 
 ## The TellPC pointer
 
@@ -93,7 +93,7 @@ Your own cursor comes back the moment the request ends, and moving your mouse du
 
 1. **Install TellPC on your PC.** [Download the installer](https://github.com/Shifatunnabi/tellpc/releases/latest) (Windows 10/11, 64-bit).
    > The installer isn't code-signed yet. If Windows shows *"Windows protected your PC"*, choose **More info → Run anyway**.
-2. **Choose your AI.** Sign in with ChatGPT (and choose a model, or leave it on Automatic), or pick a local model. TellPC tests the connection for you.
+2. **Choose your AI.** Sign in with ChatGPT (and choose a model, or leave it on Automatic), or pick a local model. TellPC tests the connection for you. You can change it any time in the desktop app's **AI model** tab.
 3. **Pair your phone.** Point your phone's camera at the QR code and tap the link, or, once the app is on your phone, tap **Add a PC** to scan with its own camera. Then click **Allow** on the PC.
 
 That's it. TellPC lives in the tray, updates itself, and can start with Windows (Settings → Start with Windows).
@@ -147,12 +147,13 @@ Full details and how to report a vulnerability: [SECURITY.md](SECURITY.md).
 |---|---|
 | [`bridge/`](bridge) | The Windows desktop app (Electron): setup, dashboard, tray, pointer, and the bridge that runs requests through Opensky |
 | [`web/`](web) | The phone app: an installable web app for any phone |
-| [`relay/`](relay), [`cloudflare/`](cloudflare) | The relay, as a Node server and as a Cloudflare Worker |
+| [`relay/`](relay), [`cloudflare/`](cloudflare) | The relay, as a Node server and as a Cloudflare Worker (plus `forwarder.mjs`, which sends the old `tellpc.shifatdev.workers.dev` address to the new one) |
 | [`shared/`](shared) | End-to-end encryption and the relay client, used by every part |
 | [`ui/`](ui) | The shared design system (Tailwind) |
 | [`site/`](site) | The landing page |
 | [`brand/`](brand) | Logo and icons |
 | [`media/`](media) | Demo videos and the animation they're recorded from |
+| [`docs/HOW-IT-WORKS.md`](docs/HOW-IT-WORKS.md) | The whole project explained in plain language: pieces, flows, files, costs, risks |
 
 Opensky is pinned in [`opensky.lock.json`](opensky.lock.json) (currently 0.9.7) and fetched into `vendor/opensky` unmodified. TellPC only uses it through its own adapter, checked by compatibility tests.
 
@@ -206,7 +207,7 @@ Change [`opensky.lock.json`](opensky.lock.json), run `npm run setup`, then `npm 
 
 ### Run your own relay
 
-The relay can't read messages, so you don't have to trust whoever hosts it, but you can run your own: deploy [`cloudflare/worker.mjs`](cloudflare/worker.mjs) to your own Cloudflare account (`npx wrangler login`, then `npm run deploy:relay`), or run `npm run relay` behind HTTPS anywhere. Then point the desktop app at it with `relayUrl` and `publicUrl` in its settings file.
+The relay can't read messages, so you don't have to trust whoever hosts it, but you can run your own: deploy [`cloudflare/worker.mjs`](cloudflare/worker.mjs) to your own Cloudflare account (`npx wrangler login`, remove the `account_id` and `routes` lines from `wrangler.toml` that point at TellPC's own account and domain, then `npm run deploy:relay`), or run `npm run relay` behind HTTPS anywhere. Then point the desktop app at it with `relayUrl` and `publicUrl` in its settings file.
 
 ## Roadmap
 
@@ -216,6 +217,11 @@ The relay can't read messages, so you don't have to trust whoever hosts it, but 
 - [x] Several PCs per phone
 - [x] Hold-to-talk voice
 - [x] The TellPC pointer
+- [x] Opens any installed app, presses any shortcut, and installs apps with winget (after you allow it)
+- [x] Choose your ChatGPT model
+- [x] QR scanner in the phone app, and the phone app on your home screen
+- [x] New desktop design: atmospheric backdrop, glass panels, splash screen
+- [x] Public beta at [tellpc.seltiv.com](https://tellpc.seltiv.com)
 - [ ] Live screen view from the phone
 - [ ] Claude through an API key
 - [ ] Signed installer
