@@ -12,12 +12,14 @@
   <a href="https://github.com/Shifatunnabi/tellpc/actions/workflows/test.yml"><img alt="Tests" src="https://github.com/Shifatunnabi/tellpc/actions/workflows/test.yml/badge.svg"></a>
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-4f46e5"></a>
   <img alt="Windows 10/11" src="https://img.shields.io/badge/Windows-10%20%7C%2011-2b2b3c">
+  <a href="#linux-desktops"><img alt="Linux: GNOME, X11, Hyprland" src="https://img.shields.io/badge/Linux-GNOME%20%7C%20X11%20%7C%20Hyprland-2b2b3c"></a>
   <img alt="Status: public beta" src="https://img.shields.io/badge/status-public%20beta-f5b14c">
 </p>
 
 <p align="center">
   <a href="https://tellpc.seltiv.com"><b>Website</b></a> ·
   <a href="https://github.com/Shifatunnabi/tellpc/releases/latest"><b>Download for Windows</b></a> ·
+  <a href="#linux-desktops"><b>Linux</b></a> ·
   <a href="https://tellpc.seltiv.com/app/"><b>Phone app</b></a> ·
   <a href="SECURITY.md">Security</a>
 </p>
@@ -91,7 +93,7 @@ Your own cursor comes back the moment the request ends, and moving your mouse du
 
 ## Get started
 
-1. **Install TellPC on your PC.** [Download the installer](https://github.com/Shifatunnabi/tellpc/releases/latest) (Windows 10/11, 64-bit).
+1. **Install TellPC on your PC.** [Download the installer](https://github.com/Shifatunnabi/tellpc/releases/latest) (Windows 10/11, 64-bit). On Linux, run it from source: see [Linux desktops](#linux-desktops).
    > The installer isn't code-signed yet. If Windows shows *"Windows protected your PC"*, choose **More info → Run anyway**.
 2. **Choose your AI.** Sign in with ChatGPT (and choose a model, or leave it on Automatic), or pick a local model. TellPC tests the connection for you. You can change it any time in the desktop app's **AI model** tab.
 3. **Pair your phone.** Point your phone's camera at the QR code and tap the link, or, once the app is on your phone, tap **Add a PC** to scan with its own camera. Then click **Allow** on the PC.
@@ -233,6 +235,8 @@ The relay can't read messages, so you don't have to trust whoever hosts it, but 
 - [x] QR scanner in the phone app, and the phone app on your home screen
 - [x] New desktop design: atmospheric backdrop, glass panels, splash screen
 - [x] Public beta at [tellpc.seltiv.com](https://tellpc.seltiv.com)
+- [x] Linux desktops (GNOME on Wayland, X11, Hyprland), run from source
+- [ ] Linux installer
 - [ ] Live screen view from the phone
 - [ ] Claude through an API key
 - [ ] Signed installer

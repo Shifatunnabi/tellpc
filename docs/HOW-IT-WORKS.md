@@ -31,7 +31,7 @@ agent.
 
 | Piece | What it is | Where it runs | Folder |
 | --- | --- | --- | --- |
-| **Desktop app** | The Windows program: setup wizard, dashboard, tray icon, runs the agent | User's PC | `bridge/` |
+| **Desktop app** | The desktop program (Windows installer, or Linux from source): setup wizard, dashboard, tray icon, runs the agent | User's PC | `bridge/` |
 | **Agent** | Opensky: sees the screen, decides steps, clicks and types | Inside the desktop app | `vendor/opensky/` (downloaded, not edited) |
 | **Phone app** | A web app (PWA) you open in the browser and add to your home screen | User's phone | `web/` |
 | **Relay** | A tiny server that passes sealed messages between phone and PC | Cloudflare Workers, at `tellpc.seltiv.com` | `cloudflare/`, `relay/` |
@@ -189,7 +189,10 @@ free tier, and code signing later (free options exist for open source).
 4. **Domain changes:** the phone app is tied to its web address, so moving it
    forces everyone to re-pair. TellPC moved once, to `tellpc.seltiv.com`, before
    the public launch; the old address forwards to it.
-5. **Windows only:** the PC side doesn't run on macOS yet.
+5. **Platforms:** Windows has an installer and every feature. Linux (GNOME on
+   Wayland, X11, Hyprland) runs from source, without the Windows-only extras
+   (TellPC pointer, opening any Start menu app, winget, auto-update, start at
+   login). macOS isn't supported yet.
 6. **ChatGPT access:** it relies on OpenAI's official connector. If OpenAI
    changes it, the local and custom-server options remain.
 
