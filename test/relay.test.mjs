@@ -118,3 +118,34 @@ test("the landing page and phone app are served, and paths can't escape their fo
   assert.equal((await fetch(base + "/%2e%2e/package.json")).status, 404);
   assert.equal((await fetch(base + "/shared/%2e%2e/relay/server.mjs")).status, 404);
 });
+
+test("a phone can recover an approval missed while offline", { timeout: 5000 }, async (t) => {
+  const { createApprovals } = await import("../bridge/approvals.mjs");
+  const relay = await createRelay({ port: 0, log: quiet });
+  const phoneIdentity = await createIdentity();
+  const id = await identityId(phoneIdentity);
+  const offline = next();
+  const got = next((from, body) => body);
+  const pc = await connect(relay.port, await createIdentity(), {
+    onOffline: offline.handler,
+    onMessage(from, body) {
+      if (body.t === "hello") approvals.restore(from);
+      if (body.t === "answer") approvals.answer(from, body.aid, body.allow);
+    },
+  });
+  let phone;
+  t.after(() => {
+    phone?.stop();
+    pc.stop();
+    relay.close();
+  });
+  const approvals = createApprovals(async (to, body) => pc.send(to, body), 4000);
+  const card = { t: "approval", aid: "pending", steps: ["Click"] };
+  const result = approvals.wait(id, card);
+  await offline.promise;
+  phone = await connect(relay.port, phoneIdentity, { onMessage: got.handler });
+  phone.send(pc.id, { t: "hello" });
+  assert.deepEqual(await got.promise, card);
+  phone.send(pc.id, { t: "answer", aid: card.aid, allow: false });
+  await assert.rejects(result, /Refused/);
+});

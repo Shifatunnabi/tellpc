@@ -32,6 +32,7 @@ import {
   unseal,
 } from "../shared/crypto.mjs";
 import { RelayClient } from "../shared/relay-client.mjs";
+import { createApprovals } from "./approvals.mjs";
 import { APPROVALS, createAgent } from "./agent.mjs";
 import { AI, createAI } from "./ai.mjs";
 import { preloadApps } from "./apps.mjs";
@@ -63,7 +64,7 @@ let phones = [];
 const channels = new Map(); // phone ID -> Channel
 let agent = null;
 let job = null; // { id, phone, text, status }
-const approvals = new Map(); // approval ID -> { phone, finish }
+const approvals = createApprovals(sendTo, APPROVAL_TIMEOUT);
 let pairing = null; // { secret, expires, qr, link, busy, request, timer }
 let relayState = "offline";
 let banner = null;
@@ -349,14 +350,12 @@ async function onRelayMessage(from, body) {
 }
 
 async function handlePhone(phone, m) {
-  if (m.t === "hello") return sendStatus(phone);
-  if (m.t === "command") return runCommand(phone, m);
-  if (m.t === "answer") {
-    const pending = approvals.get(m.aid);
-    if (pending && pending.phone === phone)
-      pending.finish(m.allow === true ? null : Error("Refused on the phone. Nothing was sent."));
-    return;
+  if (m.t === "hello") {
+    await sendStatus(phone);
+    return approvals.restore(phone);
   }
+  if (m.t === "command") return runCommand(phone, m);
+  if (m.t === "answer") return approvals.answer(phone, m.aid, m.allow);
   if (m.t === "stop") {
     store.log({ phone: phoneName(phone), event: "stop" });
     return stopJob("Stopped from the phone.");
@@ -364,6 +363,7 @@ async function handlePhone(phone, m) {
   if (m.t === "screenshot") {
     if (!settings.enabled) return sendTo(phone, { t: "rejected", reason: "Remote control is off on the PC." });
     store.log({ phone: phoneName(phone), event: "screenshot" });
+    approvals.restore(phone);
     return sendScreenshot(phone);
   }
 }
@@ -499,33 +499,19 @@ async function askPhone(phone, jobId, steps, signal, reasons = []) {
   pointer?.phase("waiting");
   const { items, window, lines } = await describeBatch(steps, signal);
   store.log({ phone: phoneName(phone), event: "approval", steps: lines, window });
-  return new Promise((resolve, reject) => {
-    const timer = setTimeout(() => finish(Error("No answer from the phone in 2 minutes. Nothing was sent.")), APPROVAL_TIMEOUT);
-    const onAbort = () => finish(Error("Cancelled"));
-    signal?.addEventListener("abort", onAbort, { once: true });
-    function finish(error) {
-      if (!approvals.has(aid)) return;
-      approvals.delete(aid);
-      clearTimeout(timer);
-      signal?.removeEventListener("abort", onAbort);
-      store.log({ phone: phoneName(phone), event: error ? "refused" : "allowed" });
-      sendTo(phone, { t: "approval-closed", aid }).catch(() => {});
-      if (error) reject(error);
-      else {
-        showBanner("Allowed on the phone. Working…");
-        pointer?.phase("thinking");
-        resolve();
-      }
-    }
-    approvals.set(aid, { phone, finish });
-    sendTo(phone, { t: "approval", id: jobId, aid, steps: lines, items, window, reasons }).catch(() =>
-      finish(Error("Couldn't reach the phone.")),
-    );
-  });
+  try {
+    await approvals.wait(phone, { t: "approval", id: jobId, aid, steps: lines, items, window, reasons }, signal);
+  } catch (error) {
+    store.log({ phone: phoneName(phone), event: "refused" });
+    throw error;
+  }
+  store.log({ phone: phoneName(phone), event: "allowed" });
+  showBanner("Allowed on the phone. Working…");
+  pointer?.phase("thinking");
 }
 
 function stopJob(reason) {
-  for (const pending of [...approvals.values()]) pending.finish(Error(reason));
+  approvals.cancel(reason);
   if (job) agent?.cancel();
   screen?.close?.();
 }
@@ -734,6 +720,7 @@ app
       onMessage: (from, body) => onRelayMessage(from, body),
       onState: (state) => {
         relayState = state;
+        if (state === "online") approvals.reconnect();
         notify();
         if (state === "online" && process.argv.includes("--pair") && !pairing) startPairing().catch(() => {});
       },

@@ -124,6 +124,7 @@ async function boot() {
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") {
       relay.wake();
+      if (relay.ready && current) send(current, { t: "hello" }, true);
       refreshPresence();
     }
   });
@@ -275,6 +276,7 @@ function handle(id, m) {
   if (p) p.lastSeen = new Date().toISOString();
   switch (m.t) {
     case "status":
+      if (!m.busy) l.approval = null;
       Object.assign(l, { busy: !!m.busy, enabled: m.enabled !== false });
       if (p) {
         p.name = String(m.pc || p.name).slice(0, 60);
@@ -291,6 +293,7 @@ function handle(id, m) {
       onEvent(id, m.event || {});
       break;
     case "approval":
+      if (l.approval?.aid === m.aid) break;
       l.approval = m;
       navigator.vibrate?.(200);
       if (current !== id) toast(`${p?.name || "A PC"} is asking you to allow something.`);
@@ -480,7 +483,10 @@ function render() {
   if (html === lastHtml) return; // nothing changed: no redraw, no flicker
   lastHtml = html;
   const feed = document.getElementById("feed");
-  if (feed) stickToBottom = feed.scrollHeight - feed.scrollTop - feed.clientHeight < 40;
+  if (feed) {
+    const newApproval = current && liveOf(current).approval && !feed.querySelector('[role="alertdialog"]');
+    stickToBottom = !!newApproval || feed.scrollHeight - feed.scrollTop - feed.clientHeight < 40;
+  }
   const screen = `${view}:${current}`;
   if (screen !== lastScreen) {
     lastScreen = screen;
@@ -698,7 +704,7 @@ function approvalCard(a) {
       .map(
         (i) => `<li>${esc(i.text)}${
           i.picture && isJpeg(i.picture.image)
-            ? `<div class="relative mt-2 overflow-hidden rounded-xl ring-1 ring-line"><img src="${i.picture.image}" alt="Where it will click" class="block w-full" />
+            ? `<div class="relative mt-2 overflow-hidden rounded-xl ring-1 ring-line"><img src="${i.picture.image}" alt="Where it will click" width="420" height="260" class="block h-auto w-full" />
               <span class="absolute -ml-4 -mt-4 h-8 w-8 rounded-full border-[3px] border-amber shadow-[0_0_0_2px_rgba(0,0,0,.6)]" data-fx="${frac(i.picture.fx)}" data-fy="${frac(i.picture.fy)}"></span></div>`
             : ""
         }</li>`,
@@ -1090,12 +1096,15 @@ root.addEventListener("click", async (e) => {
     case "chip":
       return t.dataset.value === "__screen" ? send(current, { t: "screenshot" }) : ask(t.dataset.value);
     case "allow":
-    case "deny":
+    case "deny": {
       if (!l?.approval) return;
-      send(current, { t: "answer", aid: l.approval.aid, allow: action === "allow" });
-      line(current, "status", action === "allow" ? "You allowed it." : "You denied it.");
-      l.approval = null;
+      const pc = current;
+      const { aid } = l.approval;
+      if (!(await send(pc, { t: "answer", aid, allow: action === "allow" }))) return;
+      line(pc, "status", action === "allow" ? "You allowed it." : "You denied it.");
+      if (l.approval?.aid === aid) l.approval = null;
       return render();
+    }
     case "pair": {
       const name = document.getElementById("phone-name").value.trim().slice(0, 40) || "My phone";
       return pair(name);
