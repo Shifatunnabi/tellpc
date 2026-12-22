@@ -201,8 +201,19 @@ async function pair(name) {
   Object.assign(pending, { key, channel: new Channel(key, myId, link.id), status: "Contacting your PC…", sent: false });
   render();
   sendPair();
+  // The relay doesn't hold messages: if this phone was disconnected when Allow
+  // was clicked (screen off, Chrome in the background), the PC's "paired"
+  // reply is lost. So while waiting, ask the PC every few seconds. Once it has
+  // added this phone it answers with its status, which completes pairing too.
+  const waiting = pending;
+  pending.poll = setInterval(async () => {
+    if (pending !== waiting || waiting.failed) return clearInterval(waiting.poll);
+    if (!waiting.sent || !relay.ready) return sendPair();
+    relay.send(waiting.link.id, { kind: "msg", x: await waiting.channel.send({ t: "hello" }) });
+  }, 4000);
   pending.timer = setTimeout(() => {
     if (!pending) return;
+    clearInterval(pending.poll);
     pending.status = "No answer. Make sure the pairing code is still showing on your PC, then try again.";
     pending.failed = true;
     render();
@@ -221,14 +232,21 @@ async function sendPair() {
 }
 
 async function onPairReply(x) {
-  const m = await pending.channel.receive(x);
+  const waiting = pending;
+  const m = await waiting.channel.receive(x);
+  if (pending !== waiting) return;
+  if (m.t !== "pair-denied" && m.t !== "paired" && m.t !== "status") return;
+  // "paired" and a status reply can arrive together: finish only once.
+  if (!pending || pending.done) return;
+  pending.done = true;
   clearTimeout(pending.timer);
+  clearInterval(pending.poll);
   if (m.t === "pair-denied") {
     pending.status = "Your PC said no. You can scan the code again.";
     pending.failed = true;
     return render();
   }
-  if (m.t !== "paired") return;
+  // "paired", or the status the PC sends a phone it knows (see the poll in pair()).
   const { link, channel } = pending;
   const pc = { id: link.id, k: link.k, name: String(m.pc || "Your PC").slice(0, 60), lastSeen: new Date().toISOString() };
   pcs = [...pcs.filter((p) => p.id !== pc.id), pc];
@@ -239,6 +257,7 @@ async function onPairReply(x) {
   history.replaceState(null, "", location.pathname);
   toast(`Paired with ${pc.name}.`);
   show("session", pc.id);
+  setTimeout(offerInstall, 1200); // once they've seen it work
 }
 
 // ---------- messages from a PC ----------
@@ -326,9 +345,74 @@ const ICONS = {
   eraser: "M20 20H9L4 15l10-10 7 7-8 8M14 5l5 5",
   scan: "M4 8V5a1 1 0 011-1h3M16 4h3a1 1 0 011 1v3M20 16v3a1 1 0 01-1 1h-3M8 20H5a1 1 0 01-1-1v-3M7 12h10",
   close: "M6 6l12 12M18 6L6 18",
+  download: "M12 3v12M7 10l5 5 5-5M5 21h14",
+  share: "M12 3v12M8 7l4-4 4 4M5 12v8h14v-8",
 };
 const icon = (name, cls = "h-5 w-5") =>
   `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${name === "more" ? 3 : 1.8}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICONS[name]}"/></svg>`;
+
+// ---------- getting the app on the home screen ----------
+// Android (Chrome): after pairing, offer the real Install button; the
+// installed app shares this page's storage, so the pairing comes along.
+// iPhone (Safari): a home-screen app gets its own separate storage, so
+// pairing in Safari wouldn't carry over. There the pair screen suggests adding
+// it to the home screen first and pairing from the app.
+
+const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+const iphone = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+let installPrompt = null; // Chrome's deferred install prompt
+let installSheet = false;
+let installDismissed = false;
+load("installDismissed").then((v) => (installDismissed = !!v)).catch(() => {});
+window.addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault(); // shown from our own sheet instead
+  installPrompt = e;
+});
+window.addEventListener("appinstalled", () => {
+  installPrompt = null;
+  installSheet = false;
+  render();
+});
+
+function offerInstall() {
+  if (standalone || iphone || installDismissed) return;
+  installSheet = true;
+  render();
+}
+
+function dismissInstall() {
+  installSheet = false;
+  installDismissed = true;
+  save("installDismissed", true).catch(() => {});
+  render();
+}
+
+function installSheetView() {
+  const how = installPrompt
+    ? `<button class="btn-primary w-full py-3 text-base inline-flex items-center justify-center gap-2" data-action="install-app">${icon("download")}Install app</button>`
+    : `<p class="rounded-xl bg-white/5 px-3.5 py-3 text-sm text-mist ring-1 ring-white/10">In Chrome, tap <b class="text-white">⋮</b> (top right), then <b class="text-white">Add to home screen</b> or <b class="text-white">Install app</b>.</p>`;
+  return `<div class="fixed inset-0 z-50 flex items-end bg-black/60 backdrop-blur-sm" data-key="install-sheet">
+    <div class="w-full rounded-t-3xl bg-ink-2 px-5 pb-[max(20px,env(safe-area-inset-bottom))] pt-5 ring-1 ring-white/10 fade-in always" role="dialog" aria-label="Get the TellPC app">
+      <div class="mx-auto mb-4 h-1 w-10 rounded-full bg-white/15"></div>
+      <div class="flex items-start gap-3">
+        <img src="/app/icon-192.png" width="48" height="48" alt="" class="rounded-2xl" />
+        <div><div class="text-lg font-semibold">Get the TellPC app</div>
+          <p class="mt-0.5 text-sm text-mist">Open it from your home screen in one tap. Your pairing comes with it.</p></div>
+      </div>
+      <div class="mt-5">${how}</div>
+      <button class="mt-2 w-full py-3 text-sm text-mist" data-action="install-later">Continue in browser</button>
+    </div></div>`;
+}
+
+// iPhone, in Safari, on the pair screen: add to the home screen first.
+function iphoneTip() {
+  if (!iphone || standalone || installDismissed) return "";
+  return `<div class="mt-6 rounded-2xl bg-violet/10 p-4 text-sm ring-1 ring-violet/30" data-key="iphone-tip">
+    <div class="flex items-center gap-2 font-semibold text-white">${icon("download", "h-4 w-4 text-violet")}Want TellPC on your home screen?</div>
+    <p class="mt-1.5 text-mist">Add it first: tap <span class="inline-flex translate-y-0.5 text-white">${icon("share", "h-4 w-4")}</span> <b class="text-white">Share</b>, then <b class="text-white">Add to Home Screen</b>. Open it from there and scan the code again. On iPhone, pairing here in Safari doesn't carry over to the home screen app.</p>
+    <button class="mt-2 text-violet" data-action="install-later">Continue in Safari</button>
+  </div>`;
+}
 
 // ---------- rendering ----------
 
@@ -372,12 +456,27 @@ window.visualViewport?.addEventListener("scroll", fitViewport);
 window.addEventListener("resize", fitViewport);
 fitViewport();
 
+// The splash (index.html) stays at least this long, then fades to the app.
+const SPLASH_MIN = matchMedia("(prefers-reduced-motion: reduce)").matches ? 250 : 1300;
+const splashStart = performance.now();
+function hideSplash() {
+  const splash = document.getElementById("splash");
+  if (!splash || splash.dataset.leaving) return;
+  splash.dataset.leaving = "1";
+  setTimeout(() => {
+    splash.classList.add("done");
+    setTimeout(() => splash.remove(), 700);
+  }, Math.max(0, SPLASH_MIN - (performance.now() - splashStart)));
+}
+setTimeout(hideSplash, 6000); // never stuck behind it, even offline
+
 let lastHtml = "";
 let lastScreen = "";
 let stickToBottom = true;
 
 function render() {
-  const html = draw();
+  if (view !== "loading") hideSplash();
+  const html = draw() + (installSheet && view === "session" ? installSheetView() : "");
   if (html === lastHtml) return; // nothing changed: no redraw, no flicker
   lastHtml = html;
   const feed = document.getElementById("feed");
@@ -489,6 +588,7 @@ function pairView() {
       <div class="mx-auto grid h-16 w-16 place-items-center rounded-3xl bg-violet/15 text-violet ring-1 ring-violet/30">${icon("link", "h-7 w-7")}</div>
       <h1 class="mt-6 text-center text-2xl font-semibold">Connect this phone</h1>
       <p class="mt-2 text-center text-mist">Give it a name. Your PC shows it when it asks you to confirm.</p>
+      ${sent ? "" : iphoneTip()}
       <label class="mt-8 block"><span class="label">Phone name</span>
         <input class="field text-base" id="phone-name" maxlength="40" autocomplete="off" value="${esc(phoneName || "My phone")}" ${sent ? "disabled" : ""} /></label>
       <button class="btn-primary mt-4 w-full py-3 text-base" data-action="pair" ${sent ? "disabled" : ""}>${sent ? "Waiting for your PC…" : "Pair"}</button>
@@ -959,6 +1059,17 @@ root.addEventListener("click", async (e) => {
       return show("session", id);
     case "home":
       return show("home");
+    case "install-app":
+      if (installPrompt) {
+        installPrompt.prompt();
+        const { outcome } = await installPrompt.userChoice.catch(() => ({}));
+        installPrompt = null;
+        if (outcome === "accepted") return dismissInstall();
+      }
+      installSheet = false;
+      return render();
+    case "install-later":
+      return dismissInstall();
     case "scan":
       openScanner();
       break;

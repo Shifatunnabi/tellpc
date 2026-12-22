@@ -71,7 +71,7 @@ html, body { width: 1280px; height: 720px; overflow: hidden; background: #07070d
 /* pointer */
 .pointer { position: absolute; left: 0; top: 0; width: 44px; height: 44px; z-index: 20; }
 .pointer svg { overflow: visible; filter: drop-shadow(0 0 4px #7c6cff88); }
-.ripple { position: absolute; width: 40px; height: 40px; margin: -20px; border-radius: 50%; border: 2px solid #3ddc97; opacity: 0; z-index: 19; }
+.ripple { position: absolute; width: 40px; height: 40px; margin: -20px; border-radius: 50%; border: 2px solid #7cc8ff; opacity: 0; z-index: 19; }
 </style>
 </head>
 <body>
@@ -154,7 +154,7 @@ const clamp = (x) => Math.max(0, Math.min(1, x));
 $("title").textContent = scene.title;
 
 // ---------- taskbar ----------
-const TASK = [["#3b82f6", "▦"], ["#f5b14c", "▤"], ["#7c6cff", "e"], ["#22c55e", "✎"], ["#111827", ">_"], ["#ff8c1a", "▶"]];
+const TASK = [["#3b82f6", "▦"], ["#f5b14c", "▤"], ["#7c6cff", "e"], ["#38bdf8", "✎"], ["#111827", ">_"], ["#ff8c1a", "▶"]];
 TASK.forEach(([c, t], i) => {
   const d = document.createElement("div");
   d.className = "tb";
@@ -168,7 +168,7 @@ TASK.forEach(([c, t], i) => {
 function appHTML(id) {
   if (id === "paint")
     return `<div class="bar" style="background:#eef0f7">Untitled - Paint<div class="x">— ▢ ✕</div></div>
-      <div style="height:34px;display:flex;gap:8px;align-items:center;padding:0 12px;border-bottom:1px solid #dde;background:#f7f8fc">${["#111", "#e11d48", "#f59e0b", "#16a34a", "#2563eb", "#7c3aed"].map((c) => `<i style="width:16px;height:16px;border-radius:50%;background:${c};display:block"></i>`).join("")}<span style="margin-left:10px;font-size:11px;color:#666">Brush · 6 px</span></div>
+      <div style="height:34px;display:flex;gap:8px;align-items:center;padding:0 12px;border-bottom:1px solid #dde;background:#f7f8fc">${["#111", "#e11d48", "#f59e0b", "#2563eb", "#2563eb", "#7c3aed"].map((c) => `<i style="width:16px;height:16px;border-radius:50%;background:${c};display:block"></i>`).join("")}<span style="margin-left:10px;font-size:11px;color:#666">Brush · 6 px</span></div>
       <div style="position:relative;margin:12px;height:278px;background:#fff;box-shadow:0 0 0 1px #ddd"><svg width="516" height="278" viewBox="0 0 516 278" fill="none" stroke="#111" stroke-width="6" stroke-linecap="round">
         <path class="draw" data-from="7.4" data-to="9.8" pathLength="1" d="M258 34a105 105 0 1 1 0 210a105 105 0 1 1 0-210"/>
         <path class="draw" data-from="9.9" data-to="10.4" pathLength="1" d="M220 105v22"/>
@@ -183,7 +183,7 @@ function appHTML(id) {
         <p style="margin-top:14px;color:#444;line-height:1.6"><span class="type" data-from="7.0" data-to="7.8">Hi Sara, here's the invoice for March. Thanks!</span></p>
       </div>
       <div style="position:absolute;right:18px;bottom:16px;padding:9px 20px;border-radius:8px;background:#2563eb;color:#fff;font-weight:600;font-size:13px">Send</div>
-      <div class="appear" data-from="11.0" style="position:absolute;left:0;right:0;top:30px;bottom:0;background:#f4f4f7;display:grid;place-items:center;font-weight:600;color:#16a34a">Message sent</div>`;
+      <div class="appear" data-from="11.0" style="position:absolute;left:0;right:0;top:30px;bottom:0;background:#f4f4f7;display:grid;place-items:center;font-weight:600;color:#2563eb">Message sent</div>`;
   if (id === "term")
     return `<div class="bar" style="background:#1f2230;color:#ddd;border-color:#000">Windows PowerShell<div class="x">— ▢ ✕</div></div>
       <div style="height:100%;background:#0c0e16;color:#d7dae6;font:12.5px/1.65 Consolas,monospace;padding:12px 14px">
@@ -191,7 +191,7 @@ function appHTML(id) {
         <div class="appear" data-from="8.6" style="color:#8c8b9f">Found VLC media player [VideoLAN.VLC]</div>
         <div class="appear" data-from="9.1" style="color:#8c8b9f">Downloading…</div>
         <div class="appear" data-from="9.1"><span style="display:inline-block;width:300px;height:10px;background:#ffffff14;border-radius:5px;overflow:hidden;vertical-align:middle"><i class="grow" data-from="9.1" data-to="11.2" style="display:block;height:100%;background:#7c6cff"></i></span></div>
-        <div class="appear" data-from="11.4" style="color:#3ddc97">Successfully installed</div>
+        <div class="appear" data-from="11.4" style="color:#7cc8ff">Successfully installed</div>
         <div class="appear" data-from="11.6">PS C:\\Users\\you&gt; <span style="background:#d7dae6;color:#d7dae6">_</span></div>
       </div>`;
   if (id === "vlc")
@@ -304,9 +304,9 @@ window.seek = (t) => {
     if (el.classList.contains("card")) {
       const decided = scene.tap && t >= scene.tap + 0.25;
       el.querySelector(".h").textContent = decided ? "✓ Allowed" : "● Needs your OK";
-      el.querySelector(".h").style.color = decided ? "#3ddc97" : "#f5b14c";
-      el.style.boxShadow = decided ? "inset 0 0 0 1px #3ddc9755" : "inset 0 0 0 1px #f5b14c55";
-      el.style.background = decided ? "#3ddc9712" : "#f5b14c14";
+      el.querySelector(".h").style.color = decided ? "#7cc8ff" : "#f5b14c";
+      el.style.boxShadow = decided ? "inset 0 0 0 1px #7cc8ff55" : "inset 0 0 0 1px #f5b14c55";
+      el.style.background = decided ? "#7cc8ff12" : "#f5b14c14";
       el.querySelector(".btns").style.display = decided ? "none" : "flex";
     }
   }
@@ -314,7 +314,7 @@ window.seek = (t) => {
   const busy = t >= scene.busy[0] && t < scene.busy[1];
   const waiting = scene.tap && t >= feedEls.find((e) => e.classList.contains("card"))?.dataset.at && t < scene.tap + 0.25;
   const pill = $("pill");
-  const [bg, fg, label] = waiting ? ["#f5b14c22", "#f5b14c", "Needs you"] : busy ? ["#f5b14c1c", "#f5b14c", "Working"] : ["#3ddc971c", "#3ddc97", "Online"];
+  const [bg, fg, label] = waiting ? ["#f5b14c22", "#f5b14c", "Needs you"] : busy ? ["#f5b14c1c", "#f5b14c", "Working"] : ["#7cc8ff1c", "#7cc8ff", "Online"];
   pill.style.background = bg;
   pill.style.color = fg;
   pill.querySelector("i").style.background = fg;

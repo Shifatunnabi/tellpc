@@ -1,0 +1,16 @@
+# The old tellpc.shifatdev.workers.dev Worker, in the personal account. It
+# only forwards to tellpc.seltiv.com (see cloudflare/forwarder.mjs).
+name = "tellpc"
+main = "cloudflare/forwarder.mjs"
+compatibility_date = "2026-12-01"
+account_id = "5d44e54853c0ebb89e2c821eb36e5108"
+workers_dev = true
+
+# The old relay's Durable Object class is no longer used here.
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Hub"]
+
+[[migrations]]
+tag = "v2"
+deleted_classes = ["Hub"]

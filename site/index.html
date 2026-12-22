@@ -23,6 +23,9 @@
   <body class="grain overflow-x-hidden">
     <!-- Background glows -->
     <div aria-hidden="true" class="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
+      <!-- The same backdrop as the desktop app, darkened so every section reads well -->
+      <img src="assets/backdrop.svg" alt="" class="absolute inset-0 h-full w-full object-cover opacity-80" />
+      <div class="absolute inset-0 bg-[linear-gradient(180deg,rgb(7_7_13/0.35),rgb(7_7_13/0.6)_60%,rgb(7_7_13/0.72))]"></div>
       <div class="absolute -top-40 left-1/2 h-[720px] w-[1100px] -translate-x-1/2 rounded-full bg-[radial-gradient(closest-side,rgb(124_108_255/0.28),transparent)] blur-2xl"></div>
       <div class="absolute top-[60%] -left-40 h-[500px] w-[700px] rounded-full bg-[radial-gradient(closest-side,rgb(79_70_229/0.16),transparent)] blur-2xl"></div>
     </div>
@@ -291,6 +294,12 @@
           <div aria-hidden="true" class="absolute inset-0 -z-10 bg-[radial-gradient(800px_400px_at_80%_0%,rgb(124_108_255/0.35),transparent),linear-gradient(180deg,#121225,#0b0b16)]"></div>
           <p class="kicker">Get TellPC</p>
           <h2 class="section-title mt-3">Two pieces. Five minutes.</h2>
+          <figure class="mx-auto mt-10 max-w-4xl">
+            <div class="overflow-hidden rounded-2xl shadow-[0_40px_90px_-40px_rgb(0_0_0/0.9)] ring-1 ring-white/10">
+              <img src="assets/desktop-app.jpg" width="2400" height="1480" loading="lazy" alt="The TellPC desktop app: the Overview screen, with paired phones, the AI model and approval setting" class="block h-auto w-full" />
+            </div>
+            <figcaption class="mt-3 text-center text-sm text-mist">The desktop app: pair phones, choose your AI model, and see every request.</figcaption>
+          </figure>
           <div class="mt-10 grid gap-5 md:grid-cols-2">
             <div class="rounded-3xl bg-white/[0.04] p-7 ring-1 ring-line">
               <div class="grid h-12 w-12 place-items-center rounded-2xl bg-violet/15 text-violet ring-1 ring-violet/30"><svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18v12H3zM8 20h8M12 16v4"/></svg></div>
@@ -306,7 +315,7 @@
               <p class="mt-1 text-mist">Nothing to install from a store. Pair with the QR code and add it to your home screen.</p>
               <ul class="mt-4 space-y-1.5 text-sm text-mist"><li class="flex gap-2"><span class="mt-0.5 shrink-0 text-mint"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg></span><span>Android or iPhone</span></li><li class="flex gap-2"><span class="mt-0.5 shrink-0 text-mint"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg></span><span>Chrome, Safari or Samsung Internet</span></li><li class="flex gap-2"><span class="mt-0.5 shrink-0 text-mint"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg></span><span>Mobile data or any Wi-Fi</span></li></ul>
               <a data-link="webapp" href="#" class="btn-ghost mt-6">Open the phone app</a>
-              <p class="mt-3 text-xs text-mist">Tip: scanning the QR code on your PC opens it for you.</p>
+              <p class="mt-3 text-xs text-mist">Tip: scanning the QR code on your PC opens it for you, and after pairing it offers to add itself to your home screen.</p>
             </div>
           </div>
         </div>

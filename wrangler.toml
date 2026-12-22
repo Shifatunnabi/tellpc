@@ -2,6 +2,13 @@
 # Deploy: npm run deploy:relay    Try locally: npm run dev:relay
 name = "tellpc"
 main = "cloudflare/worker.mjs"
+# The Seltiv Cloudflare account, which holds the seltiv.com zone.
+account_id = "ec18594011a8e2fff50217a2c466d8a8"
+# Served at https://tellpc.seltiv.com (Cloudflare creates the DNS record and
+# certificate). The old tellpc.shifatdev.workers.dev address forwards here
+# (cloudflare/forwarder.mjs).
+routes = [{ pattern = "tellpc.seltiv.com", custom_domain = true }]
+workers_dev = false
 compatibility_date = "2026-12-01"
 
 [build]

@@ -8,11 +8,11 @@
       `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 29 29'><rect width='29' height='29' fill='#fff'/>${Array.from({ length: 300 }, (_, i) => `<rect x='${(i * 7) % 29}' y='${(i * 11) % 29}' width='1' height='1'/>`).join("")}<rect x='1' y='1' width='7' height='7' fill='none' stroke='#000'/><rect x='21' y='1' width='7' height='7' fill='none' stroke='#000'/><rect x='1' y='21' width='7' height='7' fill='none' stroke='#000'/></svg>`,
     );
   let state = {
-    version: "0.2.0",
+    version: "0.2.7",
     opensky: "0.9.7",
-    pc: "LAPTOP-O71L5U45",
+    pc: "Home PC",
     relay: "online",
-    relayUrl: "https://tellpc.shifatdev.workers.dev",
+    relayUrl: "https://tellpc.seltiv.com",
     enabled: true,
     approvals: "matters",
     approvalModes: { matters: "Only when it matters", all: "Every click and keystroke" },
@@ -32,12 +32,12 @@
     },
     job: location.search.includes("job") ? { text: "Find the March invoice and email it to Sam", phone: "Shifat's S23", status: "Thinking…" } : null,
     phones: [
-      { id: "a", name: "Shifat's S23", added: new Date(now - 86400000 * 2).toISOString(), lastSeen: new Date(now - 120000).toISOString() },
+      { id: "a", name: "Galaxy S23", added: new Date(now - 86400000 * 2).toISOString(), lastSeen: new Date(now - 120000).toISOString() },
       { id: "b", name: "iPad", added: new Date(now - 86400000 * 9).toISOString(), lastSeen: new Date(now - 86400000 * 3).toISOString() },
     ],
     pairing: location.search.includes("ask")
-      ? { qr, link: "https://tellpc.shifatdev.workers.dev/app/#p=…", expires: now + 540000, request: { name: "Pixel 9", id: "1Esm40xu" } }
-      : { qr, link: "https://tellpc.shifatdev.workers.dev/app/#p=…", expires: now + 540000, request: null },
+      ? { qr, link: "https://tellpc.seltiv.com/app/#p=…", expires: now + 540000, request: { name: "Pixel 9", id: "1Esm40xu" } }
+      : { qr, link: "https://tellpc.seltiv.com/app/#p=…", expires: now + 540000, request: null },
     update: location.search.includes("update") ? { status: "ready", version: "0.2.1" } : { status: "idle" },
   };
   const listeners = [];

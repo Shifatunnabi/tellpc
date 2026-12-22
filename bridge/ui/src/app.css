@@ -37,3 +37,100 @@
 .choice[aria-pressed="true"] {
   @apply ring-2 ring-violet bg-violet/10;
 }
+
+/* ---------- Premium look (desktop only) ----------
+   An atmospheric backdrop (backdrop.svg) behind dark, frosted-glass panels in
+   the brand violet. Kept low in brightness: light is used for accents (edges,
+   the selected item, one glow), not for whole surfaces. The phone app keeps
+   its own simpler look. */
+body {
+  background:
+    linear-gradient(180deg, rgb(7 7 13 / 0.35), rgb(7 7 13 / 0.55)),
+    #07070d url("backdrop.svg") center / cover no-repeat fixed;
+}
+.titlebar {
+  background: linear-gradient(180deg, rgb(7 7 13 / 0.6), transparent);
+}
+
+/* Glass surfaces: dark smoked glass with a thin light edge */
+.card,
+.side,
+.setup-panel,
+.glass-strong {
+  background: linear-gradient(180deg, rgb(16 13 38 / 0.62), rgb(10 9 26 / 0.62));
+  -webkit-backdrop-filter: blur(24px) saturate(120%);
+  backdrop-filter: blur(24px) saturate(120%);
+  border: 1px solid rgb(255 255 255 / 0.07);
+  box-shadow: 0 24px 60px -30px rgb(0 0 0 / 0.9), inset 0 1px 0 rgb(255 255 255 / 0.05);
+  --tw-ring-shadow: 0 0 #0000;
+}
+.card { border-radius: 1.25rem; }
+.side { background: linear-gradient(180deg, rgb(13 11 32 / 0.7), rgb(9 8 22 / 0.7)); }
+.setup-panel {
+  background: linear-gradient(180deg, rgb(15 12 36 / 0.66), rgb(9 8 22 / 0.7));
+  min-height: calc(100vh - 5.5rem);
+}
+.glass-strong { background: linear-gradient(180deg, rgb(18 15 44 / 0.94), rgb(10 9 26 / 0.96)); }
+
+/* The overview's big panel: one soft glow in a corner */
+.hero-panel {
+  background:
+    radial-gradient(520px 260px at 95% -20%, rgb(124 108 255 / 0.28), transparent 70%),
+    linear-gradient(160deg, rgb(24 19 62 / 0.78), rgb(11 9 28 / 0.8));
+  -webkit-backdrop-filter: blur(24px);
+  backdrop-filter: blur(24px);
+  border: 1px solid rgb(255 255 255 / 0.08);
+  box-shadow: 0 30px 70px -34px rgb(0 0 0 / 0.95), inset 0 1px 0 rgb(255 255 255 / 0.07);
+}
+
+/* Navigation */
+.nav-item { position: relative; border-radius: 0.9rem; }
+.nav-item:hover { background: rgb(255 255 255 / 0.04); }
+.nav-item[aria-current="page"] {
+  background: linear-gradient(90deg, rgb(124 108 255 / 0.16), rgb(124 108 255 / 0.03));
+  color: #fff;
+  --tw-ring-shadow: 0 0 #0000;
+  box-shadow: inset 0 0 0 1px rgb(165 150 255 / 0.12);
+}
+.nav-item[aria-current="page"]::before {
+  content: "";
+  position: absolute;
+  left: -0.75rem;
+  top: 28%;
+  bottom: 28%;
+  width: 3px;
+  border-radius: 3px;
+  background: #8f80ff;
+  box-shadow: 0 0 8px rgb(124 108 255 / 0.7);
+}
+
+/* AI and setting choices: the chosen one is a deep violet card with a lit edge */
+.choice { border-radius: 1.25rem; padding: 1.25rem; }
+.choice:hover { background: linear-gradient(180deg, rgb(24 20 54 / 0.7), rgb(13 11 32 / 0.7)); }
+.choice[aria-pressed="true"] {
+  background:
+    radial-gradient(320px 180px at 90% -10%, rgb(124 108 255 / 0.35), transparent 70%),
+    linear-gradient(155deg, rgb(52 40 150 / 0.85), rgb(26 20 78 / 0.85));
+  border-color: rgb(165 150 255 / 0.35);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.12);
+  --tw-ring-shadow: 0 0 #0000;
+}
+.choice[aria-pressed="true"] .text-mist { color: rgb(226 222 255 / 0.75); }
+
+/* Buttons */
+.btn-primary {
+  border-radius: 9999px;
+  padding-inline: 1.4rem;
+  box-shadow: 0 10px 26px -14px rgb(124 108 255 / 0.8), inset 0 1px 0 rgb(255 255 255 / 0.22);
+}
+.btn-ghost {
+  border-radius: 9999px;
+  padding-inline: 1.3rem;
+  background: rgb(255 255 255 / 0.05);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+.field {
+  background: rgb(6 5 18 / 0.6);
+  border-radius: 0.9rem;
+}

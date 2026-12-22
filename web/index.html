@@ -13,6 +13,10 @@
     <script type="module" src="/app/app.mjs"></script>
   </head>
   <body class="min-h-full overscroll-none">
+    <div id="splash" class="splash" aria-hidden="true">
+      <img class="splash-bg" src="/app/backdrop.svg" alt="" />
+      <div class="splash-mark"><img src="/app/icon-192.png" width="84" height="84" alt="" /><div class="splash-name">Tell<span>PC</span></div><div class="splash-tagline">Control your PC by your voice<br />from anywhere</div></div>
+    </div>
     <div id="root" class="mx-auto flex min-h-[100dvh] max-w-xl flex-col"></div>
     <div id="toasts" class="pointer-events-none fixed inset-x-0 top-3 z-50 flex flex-col items-center gap-2 px-4"></div>
   </body>

@@ -11,6 +11,10 @@
   <body class="overflow-hidden select-none">
     <div class="titlebar fixed inset-x-0 top-0 z-50 flex h-10 items-center gap-2 px-4 text-xs text-mist"><span>TellPC (preview)</span></div>
     <div id="root" class="h-full pt-10"></div>
+    <div id="splash" class="splash" aria-hidden="true">
+      <img class="splash-bg" src="backdrop.svg" alt="" />
+      <div class="splash-mark"><img src="../assets/icon.svg" width="84" height="84" alt="" /><div class="splash-name">Tell<span>PC</span></div><div class="splash-tagline">Control your PC by your voice<br />from anywhere</div></div>
+    </div>
     <div id="toasts" class="pointer-events-none fixed bottom-5 right-5 z-50 flex flex-col gap-2"></div>
     <script src="preview-stub.js"></script>
     <script src="app.js"></script>
